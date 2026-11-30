@@ -360,8 +360,10 @@ export default function Spores() {
       const b = el?.getBoundingClientRect()
       if (!b || b.width === 0) return { x: W * 0.03, y: H * 0.05, w: W * 0.94, h: H * 0.9 }
       if (f && (MENU_SHAPES as string[]).includes(f)) {
-        // every shape the same size, whatever the word's size, centred behind it
-        const side = Math.min(Math.max(H * 0.34, 160), 330, W * 0.75)
+        // every shape the same size, whatever the word's size, centred behind it. on a phone
+        // the words are small, so the shapes stay small too: a little bigger than the word,
+        // never a cloud swallowing the whole menu
+        const side = Math.min(Math.max(H * 0.34, 120), 330, W * 0.4)
         const lift = (MOTION[f as MenuShape].lift ?? 0) * side
         return { x: b.left + b.width / 2 - side / 2, y: b.top + b.height / 2 - side / 2 - lift, w: side, h: side }
       }

@@ -20,6 +20,8 @@ const gather = (index: number) => steer({ form: MENU_SHAPES[index], anchor: `[da
 
 // how long the spores take to be drawn into a picked word
 const ABSORB_MS = 750
+// on a touch screen, how long each word keeps its shape before the spores move on
+const TOUR_MS = 2600
 
 /**
  * Picking a word draws every spore into it; then it goes. Returns false when the click
@@ -102,12 +104,15 @@ function MenuLink({
   link,
   index,
   active,
+  featured,
   reduceMotion,
   close,
 }: {
   link: (typeof LINKS)[number]
   index: number
   active: boolean
+  /** its turn in the tour of shapes on a touch screen */
+  featured: boolean
   reduceMotion: boolean
   close: () => void
 }) {
@@ -124,6 +129,11 @@ function MenuLink({
 
   const leave = useCallback(() => steer({ form: 'drift' }), [])
 
+  // on a touch screen it wobbles when its turn comes, as it would under a mouse
+  useEffect(() => {
+    if (featured && !reduceMotion && scope.current) animate(scope.current, WOBBLE, WOBBLE_TIMING)
+  }, [featured, animate, reduceMotion, scope])
+
   return (
     <li className={`w-fit ${SPOTS[index]}`}>
       <motion.div style={{ transformOrigin: '0% 100%' }} variants={sprout(index, reduceMotion)}>
@@ -139,7 +149,7 @@ function MenuLink({
             if (absorb(e, index, () => (active && href === window.location.pathname ? close() : router.push(href)), reduceMotion))
               setPicked(true)
           }}
-          className={`group block py-1 outline-none ${active || picked ? 'text-glow' : ''}`}
+          className={`group block py-1 outline-none ${active || picked || featured ? 'text-glow' : ''}`}
         >
           <span
             ref={scope}
@@ -156,7 +166,15 @@ function MenuLink({
 }
 
 /** The last sprout: who to write to, and where else to find us. */
-function ContactSprout({ settings, reduceMotion }: { settings: SiteSettings | null; reduceMotion: boolean }) {
+function ContactSprout({
+  settings,
+  featured,
+  reduceMotion,
+}: {
+  settings: SiteSettings | null
+  featured: boolean
+  reduceMotion: boolean
+}) {
   const index = LINKS.length
   const email = settings?.contactEmail || 'hello@studiopilz.com'
   const socials = settings?.socialLinks ?? []
@@ -191,7 +209,7 @@ function ContactSprout({ settings, reduceMotion }: { settings: SiteSettings | nu
             }
             if (absorb(e, index, go, reduceMotion)) setPicked(true)
           }}
-          className={`block font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked ? 'text-glow' : ''}`}
+          className={`block font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured ? 'text-glow' : ''}`}
           style={{ fontSize: wordSize(SIZES[index]) }}
         >
           contact
@@ -231,6 +249,8 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
   const [open, setOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  // which word the spores are showing off on a touch screen (-1: none)
+  const [featured, setFeatured] = useState(-1)
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -287,6 +307,37 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
       toggle?.focus({ preventScroll: true })
     }
   }, [open])
+
+  // nothing hovers on a touch screen, so there the spores take each word's shape in turn
+  // by themselves, once the words have sprouted. pressing a word shows its shape at once,
+  // and the tour carries on from there
+  useEffect(() => {
+    if (!open || reduceMotion || !window.matchMedia('(hover: none)').matches) return
+    const panel = panelRef.current
+    let i = -1
+    let timer = 0
+    const show = (k: number) => {
+      window.clearTimeout(timer)
+      i = k
+      setFeatured(k)
+      gather(k)
+      timer = window.setTimeout(() => show((i + 1) % SPROUTS), TOUR_MS)
+    }
+    timer = window.setTimeout(() => show(0), (STAGGER_S + 0.6) * 1000)
+    const onPress = (e: PointerEvent) => {
+      if (picking) return
+      const target = e.target as Element
+      const word = target.closest('[data-spore-word]') ?? target.closest('a')?.querySelector('[data-spore-word]')
+      const k = Number(word?.getAttribute('data-spore-word'))
+      if (word && k !== i) show(k)
+    }
+    panel?.addEventListener('pointerdown', onPress)
+    return () => {
+      window.clearTimeout(timer)
+      panel?.removeEventListener('pointerdown', onPress)
+      setFeatured(-1)
+    }
+  }, [open, reduceMotion])
 
   const [logoScope, animateLogo] = useAnimate<HTMLSpanElement>()
   const wobbleLogo = useCallback(() => {
@@ -407,11 +458,12 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
                     link={link}
                     index={i}
                     active={isActive(link.href, pathname)}
+                    featured={featured === i}
                     reduceMotion={reduceMotion}
                     close={() => setOpen(false)}
                   />
                 ))}
-                <ContactSprout settings={settings} reduceMotion={reduceMotion} />
+                <ContactSprout settings={settings} featured={featured === LINKS.length} reduceMotion={reduceMotion} />
               </ul>
             </div>
           </motion.div>
