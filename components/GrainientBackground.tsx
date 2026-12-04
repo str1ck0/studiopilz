@@ -1,90 +1,81 @@
-'use client';
+'use client'
 
-import { useEffect, useRef } from 'react';
-import { useTheme } from 'next-themes';
+import { useEffect, useRef } from 'react'
+import { useTheme } from 'next-themes'
 
+// from the middle of the screen outward
+const COLORS = {
+  dark: { middle: [26, 26, 26], edge: [40, 40, 45] }, // #1A1A1A
+  light: { middle: [242, 231, 213], edge: [255, 245, 230] }, // #F2E7D5
+}
+
+/**
+ * The site's background: a very soft glow toward the edges, under a fine grain.
+ *
+ * There are only a dozen or so shades between the two colours, so a plain gradient shows
+ * them as rings. Here each pixel is rounded up or down at random instead, in proportion to
+ * how close it is to either shade, and the eye blends them into one smooth fade. It is
+ * painted once, and again only when the theme or the size changes.
+ */
 export default function GrainientBackground() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { theme } = useTheme();
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { resolvedTheme } = useTheme()
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const { middle, edge } = resolvedTheme === 'dark' ? COLORS.dark : COLORS.light
+    let frame = 0
 
-    let animationFrameId: number;
-    
-    // We'll create a subtle animated noise effect
-    // That gives it a techy, premium grain feel without WebGL overhead
-    
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    
-    window.addEventListener('resize', resize);
-    resize();
-    
-    const isDark = theme === 'dark';
-    
-    // Config based on theme
-    const baseColor = isDark ? [26, 26, 26] : [242, 231, 213]; // #1A1A1A or #F2E7D5
-    const highlightColor = isDark ? [40, 40, 45] : [255, 245, 230];
-    
-    let time = 0;
-    
-    const render = () => {
-      time += 0.003;
-      
-      const w = canvas.width;
-      const h = canvas.height;
-      
-      // Animate gradient origin slightly with time to give a living, breathing feel
-      const ox = w * 0.5 + Math.sin(time) * w * 0.15;
-      const oy = h * 0.5 + Math.cos(time * 0.7) * h * 0.1;
-      const gradient = ctx.createRadialGradient(ox, oy, 0, w * 0.5, h * 0.5, Math.max(w, h));
-      
-      gradient.addColorStop(0, `rgb(${baseColor.join(',')})`);
-      gradient.addColorStop(1, `rgb(${highlightColor.join(',')})`);
-      
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, w, h);
-      
-      // Apply noise pattern overlay
-      // For performance we render noise to an offscreen canvas and tile it or use CSS
-      
-      animationFrameId = requestAnimationFrame(render);
-    };
-    
-    render();
-    
+    const paint = () => {
+      frame = 0
+      const w = window.innerWidth
+      const h = window.innerHeight
+      if (!w || !h) return
+      canvas.width = w
+      canvas.height = h
+      const image = ctx.createImageData(w, h)
+      const px = image.data
+      const reach = Math.max(w, h)
+      for (let y = 0, i = 0; y < h; y++) {
+        const dy = y - h / 2
+        for (let x = 0; x < w; x++, i += 4) {
+          const dx = x - w / 2
+          const t = Math.sqrt(dx * dx + dy * dy) / reach
+          const chance = Math.random()
+          px[i] = Math.floor(middle[0] + (edge[0] - middle[0]) * t + chance)
+          px[i + 1] = Math.floor(middle[1] + (edge[1] - middle[1]) * t + chance)
+          px[i + 2] = Math.floor(middle[2] + (edge[2] - middle[2]) * t + chance)
+          px[i + 3] = 255
+        }
+      }
+      ctx.putImageData(image, 0, 0)
+    }
+    const onResize = () => {
+      // a phone's address bar sliding away only stretches it a little: not worth repainting
+      if (window.innerWidth === canvas.width && Math.abs(window.innerHeight - canvas.height) < 130) return
+      if (!frame) frame = requestAnimationFrame(paint)
+    }
+
+    paint()
+    window.addEventListener('resize', onResize)
     return () => {
-      window.removeEventListener('resize', resize);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, [theme]);
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [resolvedTheme])
 
-  // Using a CSS noise overlay over the canvas gradient is often more performant and looks better
   return (
-    <div className="fixed inset-0 " style={{ zIndex: -1 }}>
-      <canvas 
-        ref={canvasRef} 
-        className="absolute inset-0 w-full h-full"
-      />
-      {/* SVG Noise overlay for that premium 'Grainient' feel */}
-      <svg className="absolute inset-0 w-full h-full opacity-[0.03] dark:opacity-[0.05] mix-blend-overlay pointer-events-none">
+    <div className="fixed inset-0" style={{ zIndex: -1 }}>
+      {/* pixelated: smoothing it on sharp screens would bring the rings back */}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />
+      <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.03] mix-blend-overlay dark:opacity-[0.05]">
         <filter id="noiseFilter">
-          <feTurbulence 
-            type="fractalNoise" 
-            baseFrequency="0.8" 
-            numOctaves="3" 
-            stitchTiles="stitch" 
-          />
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
         </filter>
         <rect width="100%" height="100%" filter="url(#noiseFilter)" />
       </svg>
     </div>
-  );
+  )
 }
