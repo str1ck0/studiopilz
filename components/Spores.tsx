@@ -11,6 +11,7 @@ import { MENU_SHAPES, getSporeOverride, subscribeSpores, type MenuShape, type Sp
  *   home   they stay in the logo: the glass mushroom has spores of its own, and the
  *          opening scene is busy enough
  *   work   drifting slowly behind the page (scrolling stirs them), never over the pictures
+ *   studio the same drift as on work
  *   shop   a slow spore-fall behind the page
  *   menu   set loose over it; they gather into a shape behind the word you reach for
  *          (all turning in 3D: a pyramid for home, a starfish for work, a shell spiral for
@@ -420,7 +421,7 @@ export default function Spores() {
       const o = getSporeOverride()
       if (o) return { f: o.form, el: o.anchor ? document.querySelector(o.anchor) : null }
       const path = pathRef.current
-      if (path === '/work') return { f: 'drift', el: null }
+      if (path === '/work' || path === '/about') return { f: 'drift', el: null }
       if (path === '/shop') return { f: 'fall', el: null }
       return { f: 'logo', el: document.querySelector('[data-spore-logo]') }
     }

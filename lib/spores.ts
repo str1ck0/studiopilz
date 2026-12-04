@@ -1,6 +1,7 @@
 /**
  * The spores that live in the studio mark. They rest as the logo and come out for
  * a few moments: drifting through the home intro (then swooshing into the logo),
+ * drifting behind the work and studio pages,
  * falling slowly on the shop, and in the menu, drifting over it, gathering into a
  * shape behind the word you reach for, and drawn into the word you pick.
  */
