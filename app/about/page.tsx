@@ -166,7 +166,8 @@ export default async function AboutPage() {
   return (
     <main className="min-h-screen pb-24 overflow-x-clip">
 
-      <section className="relative flex min-h-[70svh] items-end">
+      {/* a tall opening only on wide screens: on a phone it would just be an empty half-screen */}
+      <section className="relative flex items-end lg:min-h-[70svh]">
         <div className="relative mx-auto flex w-full max-w-5xl flex-col justify-between gap-8 border-b border-black/10 px-4 pb-12 pt-32 sm:px-6 md:flex-row md:items-end dark:border-white/10">
           <div>
             <h1 className="block font-semibold lowercase leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>
@@ -175,7 +176,7 @@ export default async function AboutPage() {
           </div>
           <a
             href={`mailto:${email}`}
-            className="inline-flex min-h-11 items-center font-mono text-sm uppercase tracking-widest underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-mono text-sm uppercase tracking-widest underline-offset-4 hover:underline"
           >
             {email.replace(/\.[^.]+$/, '')} ↗
           </a>
