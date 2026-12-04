@@ -1,12 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @next/next/no-img-element */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { getAboutData, getGuestbookEntries } from '@/sanity/lib/api'
 import { urlForImage } from '@/sanity/lib/image'
 import { PortableText } from '@portabletext/react'
 import DrawingPad from '@/components/DrawingPad'
 import GuestbookGallery from '@/components/GuestbookGallery'
 import ZoomChapters from '@/components/ZoomChapters'
-import PixelPortrait from '@/components/PixelPortrait'
+import SlideIn from '@/components/SlideIn'
 
 export const revalidate = 60
 
@@ -26,7 +26,7 @@ export default async function AboutPage() {
 
   const bioComponents = {
     block: {
-      normal: ({ children }: any) => <p className="mb-3 leading-relaxed text-sm opacity-80">{children}</p>,
+      normal: ({ children }: any) => <p className="mb-3 text-base leading-relaxed text-foreground/80 last:mb-0 md:text-lg">{children}</p>,
     }
   }
 
@@ -38,9 +38,9 @@ export default async function AboutPage() {
             {about?.philosophyImage?.url && (
               <div className="overflow-hidden rounded">
                 <img
-                  src={about.philosophyImage.url}
+                  src={`${about.philosophyImage.url}?w=1400&auto=format`}
                   alt="Philosophy"
-                  className="w-full object-cover"
+                  className="w-full object-cover transition-transform duration-1000 ease-out hover:scale-105 active:scale-105 motion-reduce:scale-100!"
                 />
               </div>
             )}
@@ -71,9 +71,9 @@ export default async function AboutPage() {
             {about?.artistStatementImage?.url && (
               <div className="overflow-hidden rounded">
                 <img
-                  src={about.artistStatementImage.url}
+                  src={`${about.artistStatementImage.url}?w=1400&auto=format`}
                   alt="Artist Statement"
-                  className="w-full object-cover"
+                  className="w-full object-cover transition-transform duration-1000 ease-out hover:scale-105 active:scale-105 motion-reduce:scale-100!"
                 />
               </div>
             )}
@@ -131,28 +131,49 @@ export default async function AboutPage() {
       ),
     },
     {
-      // portraits rest as pixels and reveal themselves under a cursor or a touch
+      // a row each, mirrored: the photo on one side, the words beside it, and the whole
+      // row slides in from the photo's side with the scroll.
+      // on a phone the name sits beside the photo and the bio runs underneath
       title: 'The Network',
       body: (
         <div className="flex flex-col gap-10">
           <p className="font-mono text-sm uppercase tracking-widest opacity-60">Nodes in the ecosystem.</p>
-          <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 sm:gap-8 lg:gap-12">
-            {(about?.team ?? []).map((member, i) => (
-              <article key={`${member.name}-${i}`} className="flex flex-col">
-                {member.image ? (
-                  <PixelPortrait
-                    src={urlForImage(member.image).width(1000).height(1250).url()}
-                    alt={member.name}
-                    className="aspect-[4/5] w-full overflow-hidden rounded"
-                  />
-                ) : (
-                  <div className="aspect-[4/5] w-full rounded bg-foreground/5" />
-                )}
-                <h3 className="mt-6 block text-lg font-bold">{member.name}</h3>
-                <p className="mb-4 font-mono text-xs uppercase tracking-widest opacity-50">{member.role}</p>
-                {member.bio && <PortableText value={member.bio as any} components={bioComponents} />}
-              </article>
-            ))}
+          <div className="flex flex-col gap-16 md:gap-20">
+            {(about?.team ?? []).map((member, i) => {
+              const right = i % 2 === 1
+              const photoCol = right ? 'col-start-2' : 'col-start-1'
+              const textCol = right ? 'col-start-1' : 'col-start-2'
+              return (
+                <SlideIn key={`${member.name}-${i}`} from={right ? 'right' : 'left'}>
+                  <article
+                    className={`grid gap-x-5 gap-y-5 md:gap-x-12 ${
+                      right ? 'grid-cols-[3fr_2fr] md:grid-cols-[2fr_1fr]' : 'grid-cols-[2fr_3fr] md:grid-cols-[1fr_2fr]'
+                    }`}
+                  >
+                    <div className={`row-start-1 md:row-span-2 ${photoCol}`}>
+                      {member.image ? (
+                        <img
+                          src={urlForImage(member.image).width(800).height(800).url()}
+                          alt={member.name}
+                          className="aspect-square w-full rounded object-cover"
+                        />
+                      ) : (
+                        <div className="aspect-square w-full rounded bg-foreground/5" />
+                      )}
+                    </div>
+                    <div className={`row-start-1 min-w-0 self-center md:self-end ${textCol}`}>
+                      <h3 className="text-xl font-bold leading-tight break-words md:text-2xl">{member.name}</h3>
+                      <p className="mt-2 font-mono text-xs uppercase tracking-widest opacity-50">{member.role}</p>
+                    </div>
+                    {member.bio && (
+                      <div className={`col-span-2 col-start-1 row-start-2 md:col-span-1 ${right ? 'md:col-start-1' : 'md:col-start-2'}`}>
+                        <PortableText value={member.bio as any} components={bioComponents} />
+                      </div>
+                    )}
+                  </article>
+                </SlideIn>
+              )
+            })}
           </div>
         </div>
       ),
