@@ -104,6 +104,7 @@ function MenuLink({
   link,
   index,
   active,
+  touring,
   featured,
   reduceMotion,
   close,
@@ -111,6 +112,8 @@ function MenuLink({
   link: (typeof LINKS)[number]
   index: number
   active: boolean
+  /** the shapes are touring the words, so colour means whose turn it is, and a dot marks the current page */
+  touring: boolean
   /** its turn in the tour of shapes on a touch screen */
   featured: boolean
   reduceMotion: boolean
@@ -149,7 +152,7 @@ function MenuLink({
             if (absorb(e, index, () => (active && href === window.location.pathname ? close() : router.push(href)), reduceMotion))
               setPicked(true)
           }}
-          className={`group block py-1 outline-none ${active || picked || featured ? 'text-glow' : ''}`}
+          className={`group relative block py-1 outline-none ${(active && !touring) || picked || featured ? 'text-glow' : ''}`}
         >
           <span
             ref={scope}
@@ -159,6 +162,12 @@ function MenuLink({
           >
             {label}
           </span>
+          {active && touring && (
+            <span
+              aria-hidden
+              className="absolute left-full top-1/2 ml-3 size-2 rounded-full bg-current transition-colors duration-500"
+            />
+          )}
         </Link>
       </motion.div>
     </li>
@@ -251,6 +260,8 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
   const panelRef = useRef<HTMLDivElement>(null)
   // which word the spores are showing off on a touch screen (-1: none)
   const [featured, setFeatured] = useState(-1)
+  // the menu only ever opens in the browser, so there is always a window to ask
+  const touring = open && !reduceMotion && window.matchMedia('(hover: none)').matches
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -312,12 +323,17 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
   // by themselves, once the words have sprouted. pressing a word shows its shape at once,
   // and the tour carries on from there
   useEffect(() => {
-    if (!open || reduceMotion || !window.matchMedia('(hover: none)').matches) return
+    if (!touring) return
     const panel = panelRef.current
     let i = -1
     let timer = 0
     const show = (k: number) => {
       window.clearTimeout(timer)
+      // a word is being picked: it keeps the colour, the tour waits
+      if (picking) {
+        timer = window.setTimeout(() => show(k), TOUR_MS)
+        return
+      }
       i = k
       setFeatured(k)
       gather(k)
@@ -337,7 +353,7 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
       panel?.removeEventListener('pointerdown', onPress)
       setFeatured(-1)
     }
-  }, [open, reduceMotion])
+  }, [touring])
 
   const [logoScope, animateLogo] = useAnimate<HTMLSpanElement>()
   const wobbleLogo = useCallback(() => {
@@ -443,8 +459,10 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
             }}
             className="fixed inset-0 z-[46] flex h-dvh flex-col overflow-y-auto text-foreground"
           >
+            {/* on an upright phone the words sit at the bottom, near the thumb, and the shapes
+                get the space above them */}
             <div
-              className="relative mx-auto flex w-full max-w-7xl flex-1 items-center px-4 sm:px-6 md:px-8"
+              className="relative mx-auto flex w-full max-w-7xl flex-1 items-center px-4 sm:px-6 md:px-8 max-[599px]:portrait:items-end"
               style={{
                 ...gutter,
                 paddingTop: 'calc(5rem + env(safe-area-inset-top))',
@@ -458,6 +476,7 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
                     link={link}
                     index={i}
                     active={isActive(link.href, pathname)}
+                    touring={touring}
                     featured={featured === i}
                     reduceMotion={reduceMotion}
                     close={() => setOpen(false)}

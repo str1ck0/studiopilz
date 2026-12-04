@@ -220,6 +220,41 @@ const MOTION: Record<
   dove: { roll: 0, yaw: 0.0006, sway: 0.2, tilt: 0.18, yaw0: -0.62, scale: 1.35 },
 }
 
+// screens whose short side is under this are phones, either way up
+const PHONE_MAX = 600
+// on a phone, the gap kept between a menu shape and whatever is around it
+const PHONE_GAP = 16
+// the room each shape takes up as it turns, as fractions of its box's side, from its centre
+const ROOM: Record<MenuShape, { left: number; right: number; up: number; down: number }> = {
+  pyramid: { left: 0.5, right: 0.5, up: 0.41, down: 0.54 },
+  star: { left: 0.49, right: 0.49, up: 0.49, down: 0.46 },
+  spiral: { left: 0.55, right: 0.55, up: 0.51, down: 0.43 },
+  mushroom: { left: 0.37, right: 0.37, up: 0.23, down: 0.34 },
+  dove: { left: 0.48, right: 0.38, up: 0.6, down: 0.28 },
+}
+
+/**
+ * On a phone a menu shape gets the space the words leave free: above them when the phone is
+ * upright, to their right when it's on its side. It fills that space, whatever its proportions.
+ */
+function phoneBox(f: MenuShape, word: Element, W: number, H: number): Box | null {
+  // the rows, not the words: those wobble, and the shape would wobble along
+  const rows = Array.from(word.closest('ul')?.children ?? [], (li) => li.getBoundingClientRect())
+  if (!rows.length) return null
+  const header = document.querySelector('button[aria-controls="site-menu"]')?.getBoundingClientRect().bottom ?? 60
+  const upright = H >= W
+  const left = upright ? PHONE_GAP : Math.max(...rows.slice(0, -1).map((r) => r.right)) + PHONE_GAP
+  const right = W - PHONE_GAP
+  const top = header
+  const bottom = (upright ? rows[0].top : rows[rows.length - 1].top) - PHONE_GAP
+  const room = ROOM[f]
+  const side = Math.max(Math.min((right - left) / (room.left + room.right), (bottom - top) / (room.up + room.down)), 90)
+  // centred by what is seen of it, not by its box
+  const cx = (left + right) / 2 + ((room.left - room.right) / 2) * side
+  const cy = (top + bottom) / 2 + ((room.up - room.down) / 2) * side
+  return { x: cx - side / 2, y: cy - side / 2, w: side, h: side }
+}
+
 async function buildShape(form: SporeForm, n: number): Promise<Shape> {
   const r = rng(n + form.length * 31)
   if ((MENU_SHAPES as string[]).includes(form)) return menuShape(form as MenuShape, n)
@@ -360,9 +395,9 @@ export default function Spores() {
       const b = el?.getBoundingClientRect()
       if (!b || b.width === 0) return { x: W * 0.03, y: H * 0.05, w: W * 0.94, h: H * 0.9 }
       if (f && (MENU_SHAPES as string[]).includes(f)) {
-        // every shape the same size, whatever the word's size, centred behind it. on a phone
-        // the words are small, so the shapes stay small too: a little bigger than the word,
-        // never a cloud swallowing the whole menu
+        const free = el && Math.min(W, H) < PHONE_MAX ? phoneBox(f as MenuShape, el, W, H) : null
+        if (free) return free
+        // elsewhere every shape is the same size, whatever the word's size, centred behind it
         const side = Math.min(Math.max(H * 0.34, 120), 330, W * 0.4)
         const lift = (MOTION[f as MenuShape].lift ?? 0) * side
         return { x: b.left + b.width / 2 - side / 2, y: b.top + b.height / 2 - side / 2 - lift, w: side, h: side }
