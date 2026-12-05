@@ -18,8 +18,8 @@ export interface Project {
   featured?: boolean
   /** width / height of the main image (from the projects list query) */
   mainAspect?: number
-  /** the first few gallery pictures with their proportions (from the projects list query) */
-  reel?: { asset: any; alt?: string; crop?: any; hotspot?: any; aspect?: number }[]
+  /** the project's first gallery video, shown as its cover in the work list */
+  coverVideo?: { url?: string; previewPosition?: string } | null
 }
 
 export interface CvEntry {

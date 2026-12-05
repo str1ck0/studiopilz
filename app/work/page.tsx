@@ -49,8 +49,10 @@ export default async function WorkPage() {
         </AnimatedSection>
       </div>
 
-      {/* scroll down to glide through the projects, sideways */}
-      <ProjectReel projects={projects} />
+      {/* an index of every project, then project after project, left to right */}
+      <div className="mt-6 md:mt-0">
+        <ProjectReel projects={projects} />
+      </div>
 
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
 

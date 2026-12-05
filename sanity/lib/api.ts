@@ -21,7 +21,7 @@ export async function getProjects(): Promise<Project[]> {
       year,
       mainImage,
       "mainAspect": mainImage.asset->metadata.dimensions.aspectRatio,
-      "reel": gallery[_type == "image"][0...4]{ asset, alt, crop, hotspot, "aspect": asset->metadata.dimensions.aspectRatio },
+      "coverVideo": gallery[_type == "video"][0]{ "url": asset->url, previewPosition },
       featured
     }
   `)
