@@ -34,6 +34,16 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+  /* text over the drifting spores: a soft glow of the page colour around each letter, so
+     spores fade out just where they'd cross it, with no box and no edge. it's inherited, so
+     text on a picture or a filled shape switches it off again with [text-shadow:none] */
+  .text-halo {
+    text-shadow:
+      0 0 2px var(--background),
+      0 0 6px var(--background),
+      0 0 12px var(--background),
+      0 0 20px var(--background);
+  }
 }
 
 @keyframes equalize {

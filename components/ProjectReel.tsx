@@ -124,7 +124,7 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
 
   return (
     <section ref={sectionRef} aria-label="Projects" className="relative" style={{ height: `calc(${n * PER}svh + 100svh)` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden px-6 pb-6 pt-20 md:px-12 md:pb-10">
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-start overflow-hidden landscape:justify-center px-6 pb-6 pt-20 md:px-12 md:pb-10">
         <div className="mx-auto grid w-full max-w-[1400px] items-center gap-5 landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] landscape:gap-12">
           {/* the screen */}
           <Link
@@ -170,7 +170,7 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
               <span
                 key={current}
                 aria-hidden
-                className="osd pointer-events-none absolute left-[5%] top-[6%] font-mono text-[clamp(1rem,2.6vw,2rem)] uppercase tracking-widest text-white"
+                className="osd [text-shadow:none] pointer-events-none absolute left-[5%] top-[6%] font-mono text-[clamp(1rem,2.6vw,2rem)] uppercase tracking-widest text-white"
                 style={{
                   textShadow: '0 0 6px rgba(255,255,255,0.6), 2px 0 0 rgba(255,0,60,0.5), -2px 0 0 rgba(0,200,255,0.5)',
                 }}

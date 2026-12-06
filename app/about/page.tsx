@@ -164,6 +164,16 @@ export default async function AboutPage() {
                     <div className={`row-start-1 min-w-0 self-center md:self-end ${textCol}`}>
                       <h3 className="text-xl font-bold leading-tight break-words md:text-2xl">{member.name}</h3>
                       <p className="mt-2 font-mono text-xs uppercase tracking-widest opacity-50">{member.role}</p>
+                      {member.link && (
+                        <a
+                          href={member.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest underline-offset-4 opacity-70 transition-opacity hover:underline hover:opacity-100 focus-visible:underline focus-visible:opacity-100"
+                        >
+                          portfolio ↗
+                        </a>
+                      )}
                     </div>
                     {member.bio && (
                       <div className={`col-span-2 col-start-1 row-start-2 md:col-span-1 ${right ? 'md:col-start-1' : 'md:col-start-2'}`}>
@@ -185,7 +195,7 @@ export default async function AboutPage() {
   ]
 
   return (
-    <main className="min-h-screen pb-24 overflow-x-clip">
+    <main className="text-halo min-h-screen pb-24 overflow-x-clip">
 
       {/* a tall opening only on wide screens: on a phone it would just be an empty half-screen */}
       <section className="relative flex items-end lg:min-h-[70svh]">

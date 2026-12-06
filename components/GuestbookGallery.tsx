@@ -55,7 +55,7 @@ export default function GuestbookGallery({ entries }: { entries: GuestbookEntry[
                 whileHover={{ rotate: 0, y: -4 }}
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className={`relative flex aspect-square flex-col overflow-hidden rounded-sm p-5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)] ${dark ? 'text-[#f2e7d5]' : 'text-[#1a1a1a]'}`}
+                className={`[text-shadow:none] relative flex aspect-square flex-col overflow-hidden rounded-sm p-5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)] ${dark ? 'text-[#f2e7d5]' : 'text-[#1a1a1a]'}`}
                 style={{ backgroundColor: paper }}
               >
                 {/* the sticky strip along the top of a post-it */}

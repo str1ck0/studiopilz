@@ -6,10 +6,6 @@ export interface Project {
   category: string
   description?: string
   longDescription?: any[] // Portable Text block array
-  conceptAndContext?: any[]
-  technicalApproach?: any[]
-  collaborators?: any[]
-  outcome?: any[]
   mainImage: any
   gallery?: any[]
   year: number
@@ -30,6 +26,7 @@ export interface CvEntry {
 export interface TeamMember {
   name: string
   role: string
+  link?: string
   image: any
   bio?: any[]
   cvEntries?: CvEntry[]

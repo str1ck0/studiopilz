@@ -60,6 +60,12 @@ export default defineType({
           fields: [
             { name: 'name', type: 'string', title: 'Name' },
             { name: 'role', type: 'string', title: 'Role' },
+            {
+              name: 'link',
+              type: 'url',
+              title: 'Portfolio Link',
+              description: 'Their own portfolio or website, shown under their name.',
+            },
             { 
               name: 'image', 
               type: 'image', 

@@ -117,8 +117,7 @@ export default async function ProjectPage({
       {/* Description Content */}
       <AnimatedSection delay={0.2} className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-12 mb-24">
         <div>
-           <h3 className="text-xl font-bold mb-4">About the Project</h3>
-           <p className="text-lg text-foreground/70">
+           <p className="text-xl font-semibold leading-snug">
              {project.description}
            </p>
            
@@ -137,38 +136,8 @@ export default async function ProjectPage({
         </div>
         
         <div className="prose prose-lg dark:prose-invert max-w-none text-foreground/80">
-          {project.longDescription ? (
+          {project.longDescription && (
             <PortableText value={project.longDescription as any} components={components} />
-          ) : (
-            <div className="space-y-6 text-lg text-foreground/80">
-             {project.description}
-            </div>
-          )}
-
-          {/* New Case Study Fields */}
-          {project.conceptAndContext && (
-            <div className="mt-16">
-              <h3 className="text-2xl font-bold mb-6 text-foreground">Concept & Context</h3>
-              <PortableText value={project.conceptAndContext as any} components={components} />
-            </div>
-          )}
-          {project.technicalApproach && (
-            <div className="mt-16">
-              <h3 className="text-2xl font-bold mb-6 text-foreground">Technical Approach</h3>
-              <PortableText value={project.technicalApproach as any} components={components} />
-            </div>
-          )}
-          {project.collaborators && (
-            <div className="mt-16">
-              <h3 className="text-2xl font-bold mb-6 text-foreground">Collaborators</h3>
-              <PortableText value={project.collaborators as any} components={components} />
-            </div>
-          )}
-          {project.outcome && (
-            <div className="mt-16">
-              <h3 className="text-2xl font-bold mb-6 text-foreground">Outcome & Reception</h3>
-              <PortableText value={project.outcome as any} components={components} />
-            </div>
           )}
         </div>
       </AnimatedSection>
