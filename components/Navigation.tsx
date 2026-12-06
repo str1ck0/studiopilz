@@ -104,16 +104,15 @@ function MenuLink({
   link,
   index,
   active,
-  touring,
   featured,
   reduceMotion,
   close,
 }: {
   link: (typeof LINKS)[number]
   index: number
+  /** the current page: marked with a dot, everywhere. colour is kept for the word in play
+   *  (picked, or its turn on a touch screen), so only one word is ever coloured */
   active: boolean
-  /** the shapes are touring the words, so colour means whose turn it is, and a dot marks the current page */
-  touring: boolean
   /** its turn in the tour of shapes on a touch screen */
   featured: boolean
   reduceMotion: boolean
@@ -152,7 +151,7 @@ function MenuLink({
             if (absorb(e, index, () => (active && href === window.location.pathname ? close() : router.push(href)), reduceMotion))
               setPicked(true)
           }}
-          className={`group relative block py-1 outline-none ${(active && !touring) || picked || featured ? 'text-glow' : ''}`}
+          className={`group relative block py-1 outline-none ${picked || featured ? 'text-glow' : ''}`}
         >
           <span
             ref={scope}
@@ -162,7 +161,7 @@ function MenuLink({
           >
             {label}
           </span>
-          {active && touring && (
+          {active && (
             <span
               aria-hidden
               className="absolute left-full top-1/2 ml-3 size-2 rounded-full bg-current transition-colors duration-500"
@@ -225,7 +224,7 @@ function ContactSprout({
             if (absorb(e, index, open, reduceMotion)) setPicked(true)
             else setShown(true)
           }}
-          className={`block cursor-pointer text-left font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured || shown ? 'text-glow' : ''}`}
+          className={`block cursor-pointer text-left font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured ? 'text-glow' : ''}`}
           style={{ fontSize: wordSize(SIZES[index]) }}
         >
           contact
@@ -495,7 +494,6 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
                     link={link}
                     index={i}
                     active={isActive(link.href, pathname)}
-                    touring={touring}
                     featured={featured === i}
                     reduceMotion={reduceMotion}
                     close={() => setOpen(false)}
