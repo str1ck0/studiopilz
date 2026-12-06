@@ -30,8 +30,9 @@ export default function GrainientBackground() {
 
     const paint = () => {
       frame = 0
-      const w = window.innerWidth
-      const h = window.innerHeight
+      // the layer reaches past the screen's top and bottom edges (see below), so measure it
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
       if (!w || !h) return
       canvas.width = w
       canvas.height = h
@@ -54,7 +55,7 @@ export default function GrainientBackground() {
     }
     const onResize = () => {
       // a phone's address bar sliding away only stretches it a little: not worth repainting
-      if (window.innerWidth === canvas.width && Math.abs(window.innerHeight - canvas.height) < 130) return
+      if (canvas.clientWidth === canvas.width && Math.abs(canvas.clientHeight - canvas.height) < 130) return
       if (!frame) frame = requestAnimationFrame(paint)
     }
 
@@ -67,7 +68,10 @@ export default function GrainientBackground() {
   }, [resolvedTheme])
 
   return (
-    <div className="fixed inset-0" style={{ zIndex: -1 }}>
+    // it reaches past the top and bottom of the screen: newer phone browsers (Safari on iOS)
+    // also show the page under the status bar and the floating address bar, and a layer that
+    // stopped at the screen's edge would leave a band of plain page colour there
+    <div className="fixed inset-x-0 -top-[20vh] -bottom-[20vh]" style={{ zIndex: -1 }}>
       {/* pixelated: smoothing it on sharp screens would bring the rings back */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />
       <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.03] mix-blend-overlay dark:opacity-[0.05]">
