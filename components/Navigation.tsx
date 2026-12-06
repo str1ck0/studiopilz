@@ -308,8 +308,15 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
     const prevOverflow = html.style.overflow
     html.style.overflow = 'hidden'
     const toggle = toggleRef.current
+    // focus goes back to the toggle on closing only for keyboard users: after a tap, Safari
+    // would ring the toggle (and the inverting layer it sits in turns its blue ring orange)
+    let usedKeys = false
+    const onPointer = () => {
+      usedKeys = false
+    }
 
     const onKey = (e: KeyboardEvent) => {
+      usedKeys = true
       if (e.key === 'Escape') {
         setOpen(false)
         return
@@ -327,13 +334,15 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
       }
     }
     window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointer)
     return () => {
       picking = false
       setSporeOverride(null)
       window.dispatchEvent(new Event(MENU_CLOSED))
       html.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKey)
-      toggle?.focus({ preventScroll: true })
+      window.removeEventListener('pointerdown', onPointer)
+      if (usedKeys) toggle?.focus({ preventScroll: true })
     }
   }, [open])
 

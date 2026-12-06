@@ -90,7 +90,8 @@ class AsciiFilter {
     this.domElement.appendChild(this.pre);
     
     this.canvas = document.createElement('canvas');
-    this.context = this.canvas.getContext('2d') as CanvasRenderingContext2D;
+    // read back every frame: telling the browser keeps the pixels on the CPU side
+    this.context = this.canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
     this.domElement.appendChild(this.canvas);
     
     this.deg = 0;
@@ -320,6 +321,9 @@ class CanvAscii {
   material!: THREE.ShaderMaterial;
   mesh!: THREE.Mesh;
   animationFrameId: number = 0;
+  // only drawn while on screen and not faded out
+  onScreen = true;
+  observer?: IntersectionObserver;
 
   constructor({ text, asciiFontSize, textFontSize, textColor, planeBaseHeight, containerElem, width, height, enableWaves }: any) {
     this.textString = text;
@@ -341,12 +345,14 @@ class CanvAscii {
   }
   
   async init() {
+    // the render is only ever shrunk down to a grid of characters, so one pixel per CSS pixel
+    // and no antialiasing look the same and cost a fraction (a phone's screen is 3x)
     this.renderer = new THREE.WebGLRenderer({ 
-      antialias: true, 
+      antialias: false, 
       alpha: true,
       preserveDrawingBuffer: true // CRITICAL: allows canvas.drawImage readback
     });
-    this.renderer.setPixelRatio(PX_RATIO);
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(this.width, this.height);
     
     this.filter = new AsciiFilter(this.renderer, {
@@ -480,8 +486,15 @@ class CanvAscii {
   }
   
   animate() {
+    this.observer = new IntersectionObserver(([entry]) => {
+      this.onScreen = entry.isIntersecting;
+    });
+    this.observer.observe(this.container);
     const frame = () => {
       this.animationFrameId = requestAnimationFrame(frame);
+      if (!this.onScreen) return;
+      // faded out or hidden (by the home journey): nothing to see, so nothing to draw
+      if (this.container.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return;
       this.render();
     };
     frame();
@@ -489,7 +502,6 @@ class CanvAscii {
   
   render() {
     const time = new Date().getTime() * 0.001;
-    if (this.texture) this.texture.needsUpdate = true;
     if (this.mesh) {
       (this.mesh.material as THREE.ShaderMaterial).uniforms.uTime.value = Math.sin(time);
       this.updateRotation();
@@ -508,10 +520,17 @@ class CanvAscii {
   
   dispose() {
     cancelAnimationFrame(this.animationFrameId);
+    this.observer?.disconnect();
     this.filter.dispose();
     if (this.geometry) this.geometry.dispose();
     if (this.material) this.material.dispose();
     if (this.texture) this.texture.dispose();
+    // let the WebGL context go: browsers allow only a handful at once (Safari especially), and
+    // the home page mounts and unmounts these as it scrolls
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+    }
   }
 }
 
