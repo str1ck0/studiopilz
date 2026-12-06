@@ -10,19 +10,13 @@ export const metadata = {
   description: 'Selected creative technology and design projects by Studio Pilz.',
 }
 
+// what we're working with right now: grows as we do
+const TOOLS = ['touchdesigner', 'ollama', 'whisper', 'webgl', 'three.js', 'p5.js', 'blender']
+
 const OFFERINGS = [
-  {
-    title: 'Installations',
-    description: 'Site-specific interactive works. Generative visuals, CRT signal chains, sensor-driven environments, and live AV systems for museums, exhibitions and festivals.',
-  },
-  {
-    title: 'Web Development',
-    description: 'Custom websites, web apps, and digital experiences. From concept to deployment. Clean, performant, and uniquely customized.',
-  },
-  {
-    title: 'Design',
-    description: 'Visual identity, graphic design, and art direction. We bridge the conceptual with the physical. From screen to print to space.',
-  },
+  { title: 'Installations', tags: 'interactive, generative, digital, analog' },
+  { title: 'Web Development', tags: 'websites, web apps, digital experiences' },
+  { title: 'Design', tags: 'graphic design, visual identity, art direction' },
 ]
 
 export default async function WorkPage() {
@@ -42,6 +36,14 @@ export default async function WorkPage() {
             <div className="w-12 h-px bg-black dark:bg-white opacity-20"></div>
           </div>
           <PracticeList offerings={OFFERINGS} />
+          <p className="mt-12 max-w-2xl text-lg leading-relaxed text-foreground/80 md:mt-16 md:text-xl">
+            We&rsquo;re creative technologists. We design, code and build, for the browser and for physical
+            space, and we&rsquo;re always exploring new tools to make things that feel alive.
+          </p>
+          <p className="mt-6 max-w-2xl font-mono text-xs lowercase leading-relaxed tracking-wide">
+            <span className="opacity-50">currently working with: </span>
+            <span className="opacity-80">{TOOLS.join(' · ')}</span>
+          </p>
         </AnimatedSection>
 
         <AnimatedSection delay={0.15} className="border-t border-foreground/10 pt-12">
