@@ -122,70 +122,64 @@ function ImageItem({ item, index, style }: { item: GalleryItem; index: number; s
   )
 }
 
+function Item({ item, index }: { item: GalleryItem; index: number }) {
+  return item._type === 'video' ? (
+    <VideoItem item={item} style={{ height: '100%' }} />
+  ) : (
+    <ImageItem item={item} index={index} style={{ height: '100%' }} />
+  )
+}
+
 type MobileRow =
-  | { kind: 'video'; item: GalleryItem; index: number }
   | { kind: 'single'; item: GalleryItem; index: number }
   | { kind: 'pair'; a: GalleryItem; aIndex: number; b: GalleryItem; bIndex: number }
 
+// on a phone: one full width, then two side by side, and again; videos and pictures alike
 function buildMobileRows(items: GalleryItem[]): MobileRow[] {
   const rows: MobileRow[] = []
   let i = 0
+  let wide = true
   while (i < items.length) {
-    if (items[i]._type === 'video') {
-      rows.push({ kind: 'video', item: items[i], index: i })
-      i++
-    } else if (items[i + 1] && items[i + 1]._type !== 'video') {
-      rows.push({ kind: 'pair', a: items[i], aIndex: i, b: items[i + 1], bIndex: i + 1 })
-      i += 2
-    } else {
+    if (wide || !items[i + 1]) {
       rows.push({ kind: 'single', item: items[i], index: i })
       i++
+    } else {
+      rows.push({ kind: 'pair', a: items[i], aIndex: i, b: items[i + 1], bIndex: i + 1 })
+      i += 2
     }
+    wide = !wide
   }
   return rows
 }
 
-// Desktop bento: process consecutive image runs so every item matches its neighbour's height.
-// Pattern tiles: 1 item → full-width; 2 items → narrow-left + wide-right (same rows);
-// 3+ items → wide-left (3 rows) | small-top-right | tall-bottom-right (repeating).
+// Desktop bento on a 3-column grid. Each tile fills the full width with no gaps, and the tiles
+// take turns so the gallery never settles into one rhythm. Videos join in like pictures.
+const TILES: string[][] = [
+  // big left, small and tall stacked on the right
+  ['col-span-2 row-span-3', 'col-span-1 row-span-1', 'col-span-1 row-span-2'],
+  // wide left, narrow right
+  ['col-span-2 row-span-2', 'col-span-1 row-span-2'],
+  // small and tall stacked on the left, big right
+  ['col-span-1 row-span-1', 'col-span-2 row-span-3', 'col-span-1 row-span-2'],
+  // narrow left, wide right
+  ['col-span-1 row-span-2', 'col-span-2 row-span-2'],
+]
+// what's left over at the end
+const ENDINGS: Record<number, string[]> = {
+  1: ['col-span-3 row-span-3'],
+  2: TILES[1],
+}
+
 function computeDesktopSpans(items: GalleryItem[]): string[] {
-  const spans: string[] = new Array(items.length)
-  let i = 0
-
-  while (i < items.length) {
-    if (items[i]._type === 'video') {
-      spans[i] = 'col-span-3 row-span-3'
-      i++
-      continue
-    }
-
-    // Find the end of this run of non-video images
-    let runEnd = i
-    while (runEnd < items.length && items[runEnd]._type !== 'video') runEnd++
-
-    // Tile the run
-    let j = i
-    while (j < runEnd) {
-      const rem = runEnd - j
-      if (rem === 1) {
-        spans[j] = 'col-span-3 row-span-2'
-        j += 1
-      } else if (rem === 2) {
-        // Narrow left + wide right — same row-span so heights match
-        spans[j]     = 'col-span-1 row-span-2'
-        spans[j + 1] = 'col-span-2 row-span-2'
-        j += 2
-      } else {
-        // 3-item bento block — tiles perfectly with no gaps
-        spans[j]     = 'col-span-2 row-span-3'  // big left
-        spans[j + 1] = 'col-span-1 row-span-1'  // small top-right
-        spans[j + 2] = 'col-span-1 row-span-2'  // medium bottom-right
-        j += 3
-      }
-    }
-    i = runEnd
+  const spans: string[] = []
+  let t = 0
+  while (spans.length < items.length) {
+    const rem = items.length - spans.length
+    let tile = TILES[t % TILES.length]
+    t++
+    if (tile.length > rem) tile = ENDINGS[rem] ?? TILES[0]
+    spans.push(...tile.slice(0, rem))
   }
-
   return spans
 }
 
@@ -200,28 +194,21 @@ export function ProjectGallery({ items }: { items: GalleryItem[] }) {
       {/* ── Mobile layout: explicit heights so object-cover works reliably ── */}
       <div className="flex flex-col gap-3 md:hidden">
         {mobileRows.map((row, rowIdx) => {
-          if (row.kind === 'video') {
-            return (
-              <div key={rowIdx} className="h-52">
-                <VideoItem item={row.item} style={{ height: '100%' }} />
-              </div>
-            )
-          }
           if (row.kind === 'single') {
             return (
-              <div key={rowIdx} className="h-64">
-                <ImageItem item={row.item} index={row.index} style={{ height: '100%' }} />
+              <div key={rowIdx} className="h-60">
+                <Item item={row.item} index={row.index} />
               </div>
             )
           }
           // pair
           return (
             <div key={rowIdx} className="flex gap-3 h-48">
-              <div className="flex-1 h-full">
-                <ImageItem item={row.a} index={row.aIndex} style={{ height: '100%' }} />
+              <div className="flex-1 h-full min-w-0">
+                <Item item={row.a} index={row.aIndex} />
               </div>
-              <div className="flex-1 h-full">
-                <ImageItem item={row.b} index={row.bIndex} style={{ height: '100%' }} />
+              <div className="flex-1 h-full min-w-0">
+                <Item item={row.b} index={row.bIndex} />
               </div>
             </div>
           )
@@ -234,17 +221,9 @@ export function ProjectGallery({ items }: { items: GalleryItem[] }) {
         style={{ gridAutoRows: 'clamp(120px, 18vw, 180px)' }}
       >
         {items.map((item, index) => {
-          const spanClass = desktopSpans[index]
-          if (item._type === 'video') {
-            return (
-              <div key={index} className={spanClass}>
-                <VideoItem item={item} style={{ height: '100%' }} />
-              </div>
-            )
-          }
           return (
-            <div key={index} className={spanClass}>
-              <ImageItem item={item} index={index} style={{ height: '100%' }} />
+            <div key={index} className={desktopSpans[index]}>
+              <Item item={item} index={index} />
             </div>
           )
         })}
