@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { MENU_SHAPES, getSporeOverride, subscribeSpores, type MenuShape, type SporeForm } from '@/lib/spores'
+import { MENU_SHAPES, getSporeOverride, isHomeHero, subscribeSpores, type MenuShape, type SporeForm } from '@/lib/spores'
 
 /**
  * One cloud of spores for the whole site, never thrown away. They rest in the logo
@@ -225,6 +225,10 @@ const MOTION: Record<
 const PHONE_MAX = 600
 // on a phone, the gap kept between a menu shape and whatever is around it
 const PHONE_GAP = 16
+// screens whose short side is under this (and over PHONE_MAX) are tablets, either way up
+const TABLET_MAX = 1100
+// on a tablet, the gap kept between a menu shape and the words or the screen's edge
+const TABLET_GAP = 40
 // the room each shape takes up as it turns, as fractions of its box's side, from its centre
 const ROOM: Record<MenuShape, { left: number; right: number; up: number; down: number }> = {
   pyramid: { left: 0.5, right: 0.5, up: 0.41, down: 0.54 },
@@ -253,6 +257,29 @@ function phoneBox(f: MenuShape, word: Element, W: number, H: number): Box | null
   // centred by what is seen of it, not by its box
   const cx = (left + right) / 2 + ((room.left - room.right) / 2) * side
   const cy = (top + bottom) / 2 + ((room.up - room.down) / 2) * side
+  return { x: cx - side / 2, y: cy - side / 2, w: side, h: side }
+}
+
+/**
+ * On a tablet the words leave a wide column free on their right; the shape turns there,
+ * level with the word you reach for, instead of over the words around it.
+ */
+function tabletBox(f: MenuShape, word: Element, W: number, H: number): Box | null {
+  const rows = Array.from(word.closest('ul')?.children ?? [], (li) => li.getBoundingClientRect())
+  const row = word.closest('li')?.getBoundingClientRect()
+  if (rows.length < 2 || !row) return null
+  const header = document.querySelector('button[aria-controls="site-menu"]')?.getBoundingClientRect().bottom ?? 60
+  // the last row (contact) carries its details off to the side, so it doesn't count
+  const left = Math.max(...rows.slice(0, -1).map((r) => r.right)) + TABLET_GAP
+  const right = W - TABLET_GAP
+  const room = ROOM[f]
+  const side = Math.min((right - left) / (room.left + room.right), 360, (H - header - TABLET_GAP) / (room.up + room.down))
+  // too narrow a column: better behind the word than squeezed
+  if (side < 180) return null
+  const cx = (left + right) / 2 + ((room.left - room.right) / 2) * side
+  const lo = header + room.up * side
+  const hi = H - TABLET_GAP - room.down * side
+  const cy = Math.min(Math.max(row.top + row.height / 2 + ((room.up - room.down) / 2) * side, lo), Math.max(lo, hi))
   return { x: cx - side / 2, y: cy - side / 2, w: side, h: side }
 }
 
@@ -381,6 +408,9 @@ export default function Spores() {
     let anchor: Element | null = null
     let aspect: number | null = null
     let inMenu = false
+    let lastPath: string | null = null
+    // while set, spores that haven't set off yet stay unseen, and fade in as they go
+    let emergeUntil = 0
     let token = 0
     let settleUntil = 0
     let fadeTimer = 0
@@ -396,7 +426,14 @@ export default function Spores() {
       const b = el?.getBoundingClientRect()
       if (!b || b.width === 0) return { x: W * 0.03, y: H * 0.05, w: W * 0.94, h: H * 0.9 }
       if (f && (MENU_SHAPES as string[]).includes(f)) {
-        const free = el && Math.min(W, H) < PHONE_MAX ? phoneBox(f as MenuShape, el, W, H) : null
+        const short = Math.min(W, H)
+        const free = !el
+          ? null
+          : short < PHONE_MAX
+            ? phoneBox(f as MenuShape, el, W, H)
+            : short < TABLET_MAX
+              ? tabletBox(f as MenuShape, el, W, H)
+              : null
         if (free) return free
         // elsewhere every shape is the same size, whatever the word's size, centred behind it
         const side = Math.min(Math.max(H * 0.34, 120), 330, W * 0.4)
@@ -434,6 +471,14 @@ export default function Spores() {
       const menu = !!getSporeOverride()
       const changed = next !== form || el !== anchor || menu !== inMenu
       const wasHidden = canvas.style.opacity === '0'
+      const path = pathRef.current
+      // arriving on the home page, or while its opening scene hides the navbar, there's no
+      // logo on screen to fly to: they just slip away
+      const homeQuiet = next === 'logo' && !menu && path === '/' && (lastPath !== '/' || isHomeHero())
+      // opening the menu from the glide into the mushroom: there's no logo to come out of,
+      // so they appear where they are, a few at a time, like spores released into the air
+      const emerge = menu && !inMenu && wasHidden && path === '/' && !reduced
+      lastPath = path
       form = next
       anchor = el
       aspect = s.aspect
@@ -445,7 +490,7 @@ export default function Spores() {
 
       const now = performance.now()
       // already out of sight and heading home: just go, nobody needs to see that
-      const quiet = snap || reduced || (wasHidden && (next === 'logo' || !changed))
+      const quiet = snap || reduced || homeQuiet || (wasHidden && (next === 'logo' || !changed))
       let latest = now
 
       if (next !== 'fall') {
@@ -466,7 +511,17 @@ export default function Spores() {
           const ny = box.y + rv[i] * box.h
           sx[i] = x[i]
           sy[i] = y[i]
-          if (quiet || !changed) {
+          if (emerge) {
+            // each one condenses a little way off its place and drifts gently into it
+            const a = r() * TAU
+            const d = 20 + r() * 50
+            sx[i] = nx + Math.cos(a) * d
+            sy[i] = ny + Math.sin(a) * d + 25
+            cx[i] = (sx[i] + nx) / 2 + (r() - 0.5) * 30
+            cy[i] = (sy[i] + ny) / 2
+            t0[i] = now + r() * 1600
+            dur[i] = 1400 + r() * 900
+          } else if (quiet || !changed) {
             cx[i] = (sx[i] + nx) / 2
             cy[i] = (sy[i] + ny) / 2
             t0[i] = now
@@ -496,6 +551,7 @@ export default function Spores() {
         }
       }
       settleUntil = latest + 300
+      emergeUntil = emerge ? latest : 0
 
       // visible while they're out; once they've flown home, they dissolve into the logo
       window.clearTimeout(fadeTimer)
@@ -506,7 +562,7 @@ export default function Spores() {
           fadeTimer = window.setTimeout(() => setOpacity(0), settleUntil - now)
         }
       } else {
-        setOpacity(next === 'drift' ? (menu ? 0.85 : 0.5) : next === 'fall' ? 0.45 : 0.95)
+        setOpacity(next === 'drift' ? (menu ? 0.6 : 0.5) : next === 'fall' ? 0.45 : 0.95)
       }
       if (!raf) raf = requestAnimationFrame(frame)
     }
@@ -552,11 +608,14 @@ export default function Spores() {
       const size = 1.5 * dpr
       const plain = dark ? 'rgb(196,87,59)' : 'rgb(154,59,27)'
       const bright = dark ? 'rgb(232,160,132)' : 'rgb(120,40,14)'
+      // only a few make the whole flight home: the rest thin out as they set off
+      const HOME_KEEP = 4
 
       for (let i = 0; i < N; i++) {
         const s = seed[i]
         let px: number
         let py: number
+        let alpha = 1
         if (falling) {
           // drifting down, swaying, and starting over at the top
           y[i] += (0.25 + (s % 1) * 0.55) * dt
@@ -622,12 +681,23 @@ export default function Spores() {
           y[i] = py
           // flying home, each spore melts into the logo as it lands; in the menu, into the word
           if ((form === 'logo' && p > 0.85) || (form === 'word' && p > 0.92)) continue
+          if (form === 'logo' && i % HOME_KEEP) {
+            alpha = 1 - p / 0.3
+            if (alpha <= 0) continue
+          }
+        }
+        if (now < emergeUntil) {
+          if (now < t0[i]) continue
+          alpha = Math.min((now - t0[i]) / 700, 1)
         }
         // every ninth grain is a little bigger and brighter
+        ctx.globalAlpha = alpha
         ctx.fillStyle = i % 9 ? plain : bright
         const sz = i % 9 ? size : size * 1.45
         ctx.fillRect(px * dpr, py * dpr, sz, sz)
       }
+
+      ctx.globalAlpha = 1
 
       // resting out of sight: stop drawing until something changes
       const idle = form === 'logo' && now >= settleUntil && canvas.style.opacity === '0'
