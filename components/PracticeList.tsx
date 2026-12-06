@@ -131,7 +131,7 @@ export default function PracticeList({ offerings }: { offerings: Offering[] }) {
                   as the edge passes it. stripes flash across as it goes */}
               <span
                 aria-hidden
-                className={`absolute inset-0 flex bg-foreground text-background motion-reduce:transition-none! ${layout}`}
+                className={`[text-shadow:none] absolute inset-0 flex bg-foreground text-background motion-reduce:transition-none! ${layout}`}
                 style={{
                   clipPath: on ? 'inset(0 0 0 0)' : passed ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)',
                   transition: `clip-path ${fill.wipe}`,

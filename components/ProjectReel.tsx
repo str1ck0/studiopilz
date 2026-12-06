@@ -170,7 +170,7 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
               <span
                 key={current}
                 aria-hidden
-                className="osd pointer-events-none absolute left-[5%] top-[6%] font-mono text-[clamp(1rem,2.6vw,2rem)] uppercase tracking-widest text-white"
+                className="osd [text-shadow:none] pointer-events-none absolute left-[5%] top-[6%] font-mono text-[clamp(1rem,2.6vw,2rem)] uppercase tracking-widest text-white"
                 style={{
                   textShadow: '0 0 6px rgba(255,255,255,0.6), 2px 0 0 rgba(255,0,60,0.5), -2px 0 0 rgba(0,200,255,0.5)',
                 }}

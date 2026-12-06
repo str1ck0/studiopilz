@@ -195,7 +195,7 @@ export default async function AboutPage() {
   ]
 
   return (
-    <main className="min-h-screen pb-24 overflow-x-clip">
+    <main className="text-halo min-h-screen pb-24 overflow-x-clip">
 
       {/* a tall opening only on wide screens: on a phone it would just be an empty half-screen */}
       <section className="relative flex items-end lg:min-h-[70svh]">
