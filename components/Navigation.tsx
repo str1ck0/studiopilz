@@ -174,7 +174,7 @@ function MenuLink({
   )
 }
 
-/** The last sprout: who to write to, and where else to find us. */
+/** The last sprout: a word that, picked, opens up who to write to and where else to find us. */
 function ContactSprout({
   settings,
   featured,
@@ -190,6 +190,8 @@ function ContactSprout({
   const hover = () => gather(index)
   const rest = () => steer({ form: 'drift' })
   const [picked, setPicked] = useState(false)
+  // the details only show once contact is picked: there's no page behind the word
+  const [shown, setShown] = useState(false)
   const linkClass =
     'flex min-h-11 items-center gap-2 underline-offset-4 transition-colors hover:text-glow hover:underline focus-visible:text-glow focus-visible:underline outline-none sm:min-h-0'
 
@@ -200,51 +202,68 @@ function ContactSprout({
         variants={sprout(index, reduceMotion)}
         className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-8"
       >
-        <a
-          href={`mailto:${email}`}
+        <button
+          type="button"
           data-spore-word={index}
+          aria-expanded={shown}
+          aria-controls="menu-contact"
           onPointerEnter={(e) => e.pointerType === 'mouse' && hover()}
           onPointerLeave={(e) => e.pointerType === 'mouse' && rest()}
           onFocus={hover}
           onBlur={rest}
           onClick={(e) => {
-            const go = () => {
-              window.location.href = `mailto:${email}`
-              // the mail app takes over; the spores wander out of the word again
-              window.setTimeout(() => {
-                setPicked(false)
-                steer({ form: 'drift' })
-              }, 600)
+            if (shown) {
+              setShown(false)
+              return
             }
-            if (absorb(e, index, go, reduceMotion)) setPicked(true)
+            // the spores are drawn into the word, and out of it come the details
+            const open = () => {
+              setShown(true)
+              setPicked(false)
+              steer({ form: 'drift' })
+            }
+            if (absorb(e, index, open, reduceMotion)) setPicked(true)
+            else setShown(true)
           }}
-          className={`block font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured ? 'text-glow' : ''}`}
+          className={`block cursor-pointer text-left font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured || shown ? 'text-glow' : ''}`}
           style={{ fontSize: wordSize(SIZES[index]) }}
         >
           contact
-        </a>
-        <div className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1 pb-1 font-mono text-xs lowercase tracking-wide">
-          <div>
-            <p className="mb-1 opacity-50">say hello</p>
-            <a href={`mailto:${email}`} className={linkClass}>
-              {email}
-            </a>
-          </div>
-          {socials.length > 0 && (
-            <div>
-              <p className="mb-1 opacity-50">find us</p>
-              <ul>
-                {socials.map((s) => (
-                  <li key={s.platform}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                      {s.platform} ↗
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        </button>
+        <AnimatePresence initial={false}>
+          {shown && (
+            <motion.div
+              id="menu-contact"
+              // it opens up rather than appearing, so the words above glide up to make room
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, height: 'auto', filter: 'blur(0px)' }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.3 } }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="grid overflow-hidden grid-cols-[auto_auto] gap-x-8 gap-y-1 pb-1 font-mono text-xs lowercase tracking-wide"
+            >
+              <div>
+                <p className="mb-1 opacity-50">say hello</p>
+                <a href={`mailto:${email}`} className={linkClass}>
+                  {email}
+                </a>
+              </div>
+              {socials.length > 0 && (
+                <div>
+                  <p className="mb-1 opacity-50">find us</p>
+                  <ul>
+                    {socials.map((s) => (
+                      <li key={s.platform}>
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                          {s.platform} ↗
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </motion.div>
           )}
-        </div>
+        </AnimatePresence>
       </motion.div>
     </li>
   )
