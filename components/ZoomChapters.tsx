@@ -37,7 +37,7 @@ function ZoomChapter({ chapter, index, first }: { chapter: Chapter; index: numbe
     <motion.section
       ref={ref}
       aria-labelledby={`chapter-${index}`}
-      className="relative flex min-h-[100svh] flex-col justify-center py-24 md:py-32"
+      className="relative flex flex-col py-10 md:py-16"
       style={reduce ? undefined : { scale, opacity }}
     >
       <div className="mb-10 flex items-baseline gap-4 md:mb-14">
@@ -70,8 +70,12 @@ function SymbolTitle({ text }: { text: string }) {
   // from when the title enters at the bottom until it's a little above the middle
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'start 0.45'] })
   const cells = useRef<{ letter: HTMLElement; glyph: HTMLElement }[]>([])
+  // a title that's already past its point when the page opens (the first one, on phones)
+  // would never show its glyphs, so every title also plays through once on arrival
+  const intro = useRef(reduce ? 1 : 0)
 
-  const render = (p: number) => {
+  const render = (scrolled: number) => {
+    const p = Math.min(scrolled, intro.current)
     const list = cells.current
     const settled = reduce ? list.length : Math.floor(p * (list.length + 1))
     // the waiting glyphs change as you scroll, a step at a time
@@ -99,7 +103,21 @@ function SymbolTitle({ text }: { text: string }) {
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+
+    let raf = 0
+    if (!reduce && intro.current < 1) {
+      const start = performance.now() + 350
+      const tick = (now: number) => {
+        intro.current = Math.min(Math.max((now - start) / 1100, 0), 1)
+        render(scrollYProgress.get())
+        if (intro.current < 1) raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', fit)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, reduce])
 
