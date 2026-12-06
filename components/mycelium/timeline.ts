@@ -8,9 +8,9 @@ export const A_LEN = 2.4
 /** pulling back out of the dive to see the whole network */
 export const T = 0.7
 /** resting on the network */
-export const HOLD = 0.4
+export const HOLD = 0.15
 /** gliding into the glass mushroom, which is the way into the site */
-export const ZOOM = 0.8
+export const ZOOM = 0.5
 
 export interface Timeline {
   /** where the pull back out begins */

@@ -133,7 +133,7 @@ export default function HomeJourney() {
     const onMenuClosed = () => {
       if (doorAt(timeline, journeyRef.current) < 0.9 || !sectionRef.current) return
       const top = sectionRef.current.getBoundingClientRect().top + window.scrollY
-      window.scrollTo({ top: top + (timeline.doorStart - 0.35) * window.innerHeight, behavior: 'smooth' })
+      window.scrollTo({ top: top + (timeline.endStart + T) * window.innerHeight, behavior: 'smooth' })
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
