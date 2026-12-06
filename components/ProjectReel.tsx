@@ -124,7 +124,7 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
 
   return (
     <section ref={sectionRef} aria-label="Projects" className="relative" style={{ height: `calc(${n * PER}svh + 100svh)` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden px-6 pb-6 pt-20 md:px-12 md:pb-10">
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-start overflow-hidden landscape:justify-center px-6 pb-6 pt-20 md:px-12 md:pb-10">
         <div className="mx-auto grid w-full max-w-[1400px] items-center gap-5 landscape:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] landscape:gap-12">
           {/* the screen */}
           <Link
