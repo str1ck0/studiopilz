@@ -26,6 +26,7 @@ export interface CvEntry {
 export interface TeamMember {
   name: string
   role: string
+  link?: string
   image: any
   bio?: any[]
   cvEntries?: CvEntry[]
