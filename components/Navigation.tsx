@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence, useAnimate, useReducedMotion } from 'framer-motion'
 import { useTheme } from 'next-themes'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { MENU_SHAPES, getSporeOverride, setSporeOverride } from '@/lib/spores'
 
 // once a word is picked, the spores are on their way into it: nothing else may call them away
@@ -41,6 +41,7 @@ function absorb(e: React.MouseEvent, index: number, go: () => void, reduceMotion
 import { MENU_CLOSED, OPEN_MENU } from '@/lib/menu'
 import { WOBBLE, WOBBLE_TIMING } from '@/lib/wobble'
 import type { SiteSettings } from '@/types'
+import SoundSwitch from './SoundSwitch'
 
 const LINKS = [
   { href: '/', label: 'Home' },
@@ -95,6 +96,21 @@ const logoMask = {
 // the mark's lens: light and dark swap so it always reads, but the hues are turned back
 // around, so it takes on the colours of whatever is behind it
 const LENS = 'invert(1) hue-rotate(180deg) saturate(1.7) contrast(1.1)'
+
+// the walk marks the page while it's on screen (data-walk on <html>)
+const watchWalk = (onChange: () => void) => {
+  const mo = new MutationObserver(onChange)
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-walk'] })
+  return () => mo.disconnect()
+}
+/** whether the walk's scene is on screen, behind the header */
+function useOverWalk() {
+  return useSyncExternalStore(
+    watchWalk,
+    () => document.documentElement.dataset.walk === 'on',
+    () => false
+  )
+}
 
 const isActive = (href: string, pathname: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
@@ -156,7 +172,7 @@ function MenuLink({
           <span
             ref={scope}
             data-spore-word={index}
-            className="block origin-bottom font-semibold lowercase leading-[0.9] tracking-[-0.05em] transition-colors duration-500 group-hover:text-glow group-focus-visible:text-glow"
+            className="block origin-bottom font-semibold leading-[0.9] tracking-[-0.05em] transition-colors duration-500 group-hover:text-glow group-focus-visible:text-glow"
             style={{ fontSize: wordSize(SIZES[index]) }}
           >
             {label}
@@ -224,10 +240,10 @@ function ContactSprout({
             if (absorb(e, index, open, reduceMotion)) setPicked(true)
             else setShown(true)
           }}
-          className={`block cursor-pointer text-left font-semibold lowercase leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured ? 'text-glow' : ''}`}
+          className={`block cursor-pointer text-left font-semibold leading-[0.9] tracking-[-0.05em] outline-none transition-colors duration-500 hover:text-glow focus-visible:text-glow ${picked || featured ? 'text-glow' : ''}`}
           style={{ fontSize: wordSize(SIZES[index]) }}
         >
-          contact
+          Contact
         </button>
         <AnimatePresence initial={false}>
           {shown && (
@@ -238,17 +254,17 @@ function ContactSprout({
               animate={{ opacity: 1, height: 'auto', filter: 'blur(0px)' }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, transition: { duration: 0.3 } }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="grid overflow-hidden grid-cols-[auto_auto] gap-x-8 gap-y-1 pb-1 font-mono text-xs lowercase tracking-wide"
+              className="grid overflow-hidden grid-cols-[auto_auto] gap-x-8 gap-y-1 pb-1 font-mono text-xs tracking-wide"
             >
               <div>
-                <p className="mb-1 opacity-50">say hello</p>
+                <p className="mb-1 opacity-50">Say hello</p>
                 <a href={`mailto:${email}`} className={linkClass}>
                   {email}
                 </a>
               </div>
               {socials.length > 0 && (
                 <div>
-                  <p className="mb-1 opacity-50">find us</p>
+                  <p className="mb-1 opacity-50">Find us</p>
                   <ul>
                     {socials.map((s) => (
                       <li key={s.platform}>
@@ -270,6 +286,7 @@ function ContactSprout({
 
 export default function Navigation({ settings }: { settings: SiteSettings | null }) {
   const pathname = usePathname()
+  const overWalk = useOverWalk()
   const { resolvedTheme, setTheme } = useTheme()
   const reduceMotion = useReducedMotion() ?? false
   const [mounted, setMounted] = useState(false)
@@ -416,20 +433,24 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
         />
       </Link>
 
-      {/* the buttons invert whatever passes beneath them */}
+      {/* the buttons invert whatever passes beneath them; over the walk's warm scene that
+          turns them blue, so there they keep the page's own colour */}
       <div
-        className="fixed right-0 top-0 z-50 flex items-center px-4 py-3 text-white mix-blend-difference sm:px-6 md:px-8"
+        className={`fixed right-0 top-0 z-50 flex items-center px-4 py-3 sm:px-6 md:px-8 ${
+          overWalk ? 'text-foreground' : 'text-white mix-blend-difference'
+        }`}
         style={{ paddingRight: gutter.paddingRight, paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
       >
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-1 sm:gap-4">
+          <SoundSwitch />
           {mounted && (
             <button
               type="button"
               onClick={() => setTheme(isDark ? 'light' : 'dark')}
-              className="flex min-h-11 items-center px-2 font-mono text-xs lowercase tracking-[0.15em] opacity-70 transition-opacity hover:opacity-100"
+              className="flex min-h-11 items-center px-2 font-mono text-xs tracking-[0.15em] opacity-70 transition-opacity hover:opacity-100"
               aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
             >
-              {isDark ? 'day' : 'night'}
+              {isDark ? 'Day' : 'Night'}
             </button>
           )}
           <button
@@ -438,7 +459,7 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="site-menu"
-            className="group flex min-h-11 items-center gap-2 px-2 font-mono text-xs lowercase tracking-[0.15em]"
+            className="group flex min-h-11 items-center gap-2 px-2 font-mono text-xs tracking-[0.15em]"
           >
             {/* a spore: it swells when you reach for it, and splits open with the menu */}
             <span aria-hidden className="relative block size-2.5">
@@ -451,7 +472,7 @@ export default function Navigation({ settings }: { settings: SiteSettings | null
                 className={`absolute inset-0 rounded-full bg-current transition-transform duration-300 ${open ? 'translate-x-1 scale-75' : 'scale-0'}`}
               />
             </span>
-            {open ? 'close' : 'menu'}
+            {open ? 'Close' : 'Menu'}
           </button>
         </div>
       </div>

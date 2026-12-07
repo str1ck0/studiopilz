@@ -7,6 +7,11 @@
   --primary: #1A1A1A;
   /* the earthy red of the mycelium threads (a lighter shade of it in dark mode, to read on the dark) */
   --glow: #9a3b1b;
+  /* the light inside the glass mushroom, on the way down into the walk: honey at the heart,
+     clearing to the colour of the cave */
+  --dive-core: #fff4e2;
+  --dive-mid: #ecd6b4;
+  --dive-edge: #d3c8b8;
 }
 
 @theme inline {
@@ -23,6 +28,9 @@
   --foreground: #F2E7D5;
   --primary: #F2E7D5;
   --glow: #c4573b;
+  --dive-core: #f6dcb4;
+  --dive-mid: #8a5c3a;
+  --dive-edge: #0d0909;
 }
 
 /* the browser paints the strips under a phone's status bar and address bar in the page's own
@@ -72,6 +80,15 @@ html:not([data-hero="off"]) body:has([data-hero-journey]) .site-nav {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* the home stage's own sound switch, while the header is hidden; then the header's takes over */
+.home-sound {
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+html[data-hero="off"] .home-sound {
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* the practice list on the work page: stripes flash across a row as it fills */

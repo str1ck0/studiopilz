@@ -16,6 +16,8 @@ export interface Project {
   mainAspect?: number
   /** the project's first gallery video, shown as its cover in the work list */
   coverVideo?: { url?: string; previewPosition?: string } | null
+  /** a few of its gallery pictures (only fetched for the forest's projector) */
+  slides?: any[]
 }
 
 export interface CvEntry {

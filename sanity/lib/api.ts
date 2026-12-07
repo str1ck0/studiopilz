@@ -27,6 +27,22 @@ export async function getProjects(): Promise<Project[]> {
   `)
 }
 
+/** the projects for the forest: as above, with a few gallery pictures for the projector */
+export async function getForestProjects(): Promise<Project[]> {
+  return client.fetch(`
+    *[_type == "project"] | order(coalesce(projectDate, _createdAt) asc) {
+      _id,
+      title,
+      "slug": slug.current,
+      category,
+      year,
+      mainImage,
+      "coverVideo": gallery[_type == "video"][0]{ "url": asset->url },
+      "slides": gallery[_type == "image"][0...5]
+    }
+  `)
+}
+
 export async function getProjectBySlug(slug: string): Promise<Project> {
   return client.fetch(
     `
