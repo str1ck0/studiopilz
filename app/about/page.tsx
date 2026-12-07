@@ -104,9 +104,11 @@ export default async function AboutPage() {
     {
       title: 'What we do',
       body: (
-        <div>
+        // the offerings on the left, what we are and what we use on the right (stacked on phones and tablets)
+        <div className="grid grid-cols-1 items-center gap-x-12 gap-y-12 lg:grid-cols-[3fr_2fr]">
           <PracticeList offerings={OFFERINGS} />
-          <p className="mt-12 max-w-2xl text-lg leading-relaxed text-foreground md:mt-16 md:text-xl">
+          <div>
+          <p className="max-w-2xl text-lg leading-relaxed text-foreground md:text-xl">
             We&rsquo;re creative technologists. We design, code and build, for the browser and for physical
             space, always exploring new tools to make things that feel alive.
           </p>
@@ -121,6 +123,7 @@ export default async function AboutPage() {
               </li>
             ))}
           </ul>
+          </div>
         </div>
       ),
     },
@@ -165,12 +168,15 @@ export default async function AboutPage() {
           <p className="font-mono text-sm uppercase tracking-widest opacity-60">Nodes in the ecosystem.</p>
           <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-12">
             {(about?.team ?? []).map((member, i) => {
+              // the same slow zoom on hover as the philosophy and artist statement photos
               const photo = member.image ? (
-                <img
-                  src={urlForImage(member.image).width(800).height(800).url()}
-                  alt={member.name}
-                  className="aspect-square w-full rounded object-cover"
-                />
+                <div className="overflow-hidden rounded">
+                  <img
+                    src={urlForImage(member.image).width(800).height(800).url()}
+                    alt={member.name}
+                    className="aspect-square w-full object-cover transition-transform duration-1000 ease-out hover:scale-105 active:scale-105 motion-reduce:scale-100!"
+                  />
+                </div>
               ) : (
                 <div className="aspect-square w-full rounded bg-foreground/5" />
               )
@@ -182,7 +188,7 @@ export default async function AboutPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${member.name}'s portfolio`}
-                      className="block outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-foreground"
+                      className="block rounded outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                     >
                       {photo}
                     </a>
