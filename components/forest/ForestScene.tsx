@@ -791,7 +791,8 @@ const PROJECT_FRAGMENT = /* glsl */ `
     vec2 puv = vProj.xy / vProj.w * 0.5 + 0.5;
     float frame = smoothstep(0.0, 0.03, puv.x) * smoothstep(1.0, 0.97, puv.x)
                 * smoothstep(0.0, 0.03, puv.y) * smoothstep(1.0, 0.97, puv.y);
-    vec3 picture = texture2D(uProjMap, clamp(puv, 0.0, 1.0)).rgb;
+    // the picture fills the beam (cropped, never squashed), so it covers the whole mushroom
+    vec3 picture = texture2D(uProjMap, clamp(0.5 + (puv - 0.5) * uProjScale, 0.0, 1.0)).rgb;
     float lit = frame * smoothstep(0.0, 0.3, vFacing) * uProjAmount;
     // the light lands on the surface: what was there dims, the picture glows over it
     outgoingLight = mix(outgoingLight, outgoingLight * 0.12 + picture * 1.35, lit);
@@ -799,7 +800,7 @@ const PROJECT_FRAGMENT = /* glsl */ `
   #include <opaque_fragment>`
 
 /** what the projector is showing, and where from: shared with the mushroom it lands on */
-type Projection = { i: number; amount: number; matrix: THREE.Matrix4; from: THREE.Vector3; map: THREE.Texture | null }
+type Projection = { i: number; amount: number; matrix: THREE.Matrix4; from: THREE.Vector3; map: THREE.Texture | null; scale: THREE.Vector2 }
 
 function ProjectMushroom({
   spot,
@@ -838,6 +839,7 @@ function ProjectMushroom({
       uProjPos: { value: new THREE.Vector3() },
       uProjMap: { value: null as THREE.Texture | null },
       uProjAmount: { value: 0 },
+      uProjScale: { value: new THREE.Vector2(1, 1) },
     },
     right: new THREE.Vector3(),
     q: new THREE.Quaternion(),
@@ -848,7 +850,7 @@ function ProjectMushroom({
       'uniform vec2 uBend;\nuniform float uStretch;\nuniform mat4 uProjM;\nuniform vec3 uProjPos;\nvarying vec4 vProj;\nvarying float vFacing;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', BEND_VERTEX).replace('#include <project_vertex>', PROJECT_VERTEX)
     shader.fragmentShader =
-      'uniform sampler2D uProjMap;\nuniform float uProjAmount;\nvarying vec4 vProj;\nvarying float vFacing;\n' +
+      'uniform sampler2D uProjMap;\nuniform float uProjAmount;\nuniform vec2 uProjScale;\nvarying vec4 vProj;\nvarying float vFacing;\n' +
       shader.fragmentShader.replace('#include <opaque_fragment>', PROJECT_FRAGMENT)
   }
 
@@ -887,6 +889,7 @@ function ProjectMushroom({
         b.uniforms.uProjM.value.copy(p.matrix)
         b.uniforms.uProjPos.value.copy(p.from)
         b.uniforms.uProjMap.value = p.map
+        b.uniforms.uProjScale.value.copy(p.scale)
       }
     }
     if (material.current) material.current.color.copy(base).multiplyScalar(1 + life.glow * 0.9 + (hovered ? 0.12 : 0))
@@ -1268,6 +1271,8 @@ function SporePrint({
 
 // ---------------------------------------------------------------- the projector
 
+// the beam's shape, wide enough for the widest cap
+const BEAM_ASPECT = 1.25
 const aspectOf = (t: THREE.Texture | null) => {
   const img = t?.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number } | undefined
   const w = img?.videoWidth || img?.width
@@ -1388,7 +1393,7 @@ function Projector({
   }
   useEffect(() => () => stop(), [])
 
-  /** set up beside mushroom i, between it and where you're standing */
+  /** set up in front of mushroom i, between it and where you're standing */
   const place = (i: number, camera: THREE.Camera) => {
     const st = state.current
     const s = spots[i]
@@ -1399,11 +1404,13 @@ function Projector({
     const dist = Math.hypot(dx, dz) || 1
     dx /= dist
     dz /= dist
-    // off to one side of the line you're looking along
+    // from the front, the side you see: only a touch off the line you're looking along, so it
+    // doesn't stand right in the way. From further round, the picture lands on the mushroom's
+    // side and you see it cut off down the middle
     const side = i % 2 === 0 ? 1 : -1
-    const back = THREE.MathUtils.clamp(dist * 0.55, 2.2, 3.4)
-    const x = m.x + dx * back - dz * side * 1.25
-    const z = m.z + dz * back + dx * side * 1.25
+    const back = THREE.MathUtils.clamp(dist * 0.5, 2.0, 3.0)
+    const x = m.x + dx * back - dz * side * 0.35
+    const z = m.z + dz * back + dx * side * 0.35
     const y = groundHeight(x, z)
     group.current?.position.set(x, y, z)
     st.lens.set(x, y + 0.82, z)
@@ -1479,7 +1486,12 @@ function Projector({
     const len = st.lens.distanceTo(st.target)
     const s = spots[st.shown]
     cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan((s.height * 0.62) / len))
-    cam.aspect = Math.min(Math.max(aspectOf(map), 0.6), 1.8)
+    // always as wide as the cap, whatever the picture's shape: a tall picture made a narrow
+    // beam that left the cap's edges bare. The picture is cropped to fill it instead
+    cam.aspect = BEAM_ASPECT
+    const pictureAspect = aspectOf(map)
+    if (pictureAspect > BEAM_ASPECT) P.scale.set(BEAM_ASPECT / pictureAspect, 1)
+    else P.scale.set(1, pictureAspect / BEAM_ASPECT)
     cam.updateProjectionMatrix()
     cam.position.copy(st.lens)
     cam.lookAt(st.target)
@@ -2015,7 +2027,7 @@ function Forest({
   // neighbours' answers, waiting for the pulse to reach them
   const answers = useRef<{ at: number; i: number }[]>([])
   const spores = useSpores()
-  const projection = useRef<Projection>({ i: -1, amount: 0, matrix: new THREE.Matrix4(), from: new THREE.Vector3(), map: null })
+  const projection = useRef<Projection>({ i: -1, amount: 0, matrix: new THREE.Matrix4(), from: new THREE.Vector3(), map: null, scale: new THREE.Vector2(1, 1) })
   const [hovered, setHovered] = useState<number | null>(null)
   const clock = useThree((s) => s.clock)
   const camera = useThree((s) => s.camera)
