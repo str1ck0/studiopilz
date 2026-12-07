@@ -60,17 +60,23 @@ Math.map = function (n: number, start: number, stop: number, start2: number, sto
 // how far the art tilts toward the cursor (radians), and how much of its box it fills: the
 // margin leaves room for the near edge, which grows as it tips toward you
 const TILT = 0.35;
-// the size the characters are really drawn at, above any minimum font size, before shrinking
-const DRAW_SIZE = 24;
 const FILL = 0.78;
 const PX_RATIO = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
 
+/**
+ * Turns the 3D scene into characters. They're painted on a canvas, not written as page text:
+ * phones treat small page text their own way (Safari enlarges it, a minimum font size blows it
+ * up, a huge shrunk text layer may not be painted at all), and each of those broke the art.
+ * A canvas is drawn exactly as asked, on every screen.
+ */
 class AsciiFilter {
   renderer: THREE.WebGLRenderer;
   domElement: HTMLDivElement;
-  pre: HTMLPreElement;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
   // one byte per channel per character, read straight back from WebGL
   pixels: Uint8Array = new Uint8Array(0);
+  /** the characters last drawn, so an unchanged frame isn't painted again */
   text = '';
   filterValue = '';
   deg: number;
@@ -78,14 +84,19 @@ class AsciiFilter {
   fontSize: number;
   fontFamily: string;
   charset: string;
-  /** one row's height, as drawn */
-  lineHeight = 0;
   width: number = 0;
   height: number = 0;
   center: { x: number; y: number } = { x: 0, y: 0 };
   mouse: { x: number; y: number } = { x: 0, y: 0 };
   cols: number = 0;
   rows: number = 0;
+  /** one character's width, and where the grid starts so it sits in the middle */
+  advance = 0;
+  offsetX = 0;
+  offsetY = 0;
+  /** the ink colour (the page's text colour), looked up now and then as the theme changes */
+  ink = '';
+  inkCheckedAt = 0;
 
   constructor(renderer: THREE.WebGLRenderer, { fontSize, fontFamily, charset, invert }: any = {}) {
     this.renderer = renderer;
@@ -95,103 +106,66 @@ class AsciiFilter {
     this.domElement.style.left = '0';
     this.domElement.style.width = '100%';
     this.domElement.style.height = '100%';
-    
-    this.pre = document.createElement('pre');
-    this.domElement.appendChild(this.pre);
-    
+    // follow the site theme: dark ink on the light background, cream on dark
+    this.domElement.style.color = 'var(--foreground)';
+
+    this.canvas = document.createElement('canvas');
+    this.canvas.style.position = 'absolute';
+    this.canvas.style.left = '0';
+    this.canvas.style.top = '0';
+    this.canvas.style.width = '100%';
+    this.canvas.style.height = '100%';
+    this.canvas.style.pointerEvents = 'none';
+    this.canvas.setAttribute('aria-hidden', 'true');
+    this.domElement.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d') as CanvasRenderingContext2D;
+
     this.deg = 0;
     this.invert = invert ?? true;
     this.fontSize = fontSize ?? 12;
     this.fontFamily = fontFamily ?? "Courier New, monospace";
     this.charset = charset ?? " .';:!+*($W&@#";
-    
+
     this.onMouseMove = this.onMouseMove.bind(this);
     document.addEventListener('mousemove', this.onMouseMove);
   }
-  
+
   setSize(width: number, height: number) {
     this.width = width;
     this.height = height;
     this.reset();
-    
+
     this.center = { x: width / 2, y: height / 2 };
     this.mouse = { x: this.center.x, y: this.center.y };
-  }
-  
-  /** the size of one character as the page draws it, in the same pixels as width and height */
-  measureCell() {
-    const probe = document.createElement('span');
-    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;line-height:1em;letter-spacing:0;font-size:${DRAW_SIZE}px;font-family:${this.fontFamily};-webkit-text-size-adjust:none;text-size-adjust:none`;
-    probe.textContent = 'M'.repeat(50);
-    // on the page itself, so it's measured even before the art is attached
-    document.body.appendChild(probe);
-    const box = probe.getBoundingClientRect();
-    // the size it's really drawn at (a minimum font size can raise it), which the lines follow
-    const drawn = parseFloat(getComputedStyle(probe).fontSize);
-    probe.remove();
-    const advance = box.width / 50;
-    const line = drawn > 0 ? drawn : box.height;
-    return {
-      advance: advance > 0 ? advance : DRAW_SIZE * 0.6,
-      line: line > 0 ? line : DRAW_SIZE,
-    };
   }
 
   onMouseMove(e: MouseEvent) {
     this.mouse = { x: (e.clientX * PX_RATIO), y: (e.clientY * PX_RATIO) };
   }
-  
+
   reset() {
-    // as many characters as really fit: measured as the page actually draws them. A guess
-    // at the width made rows run off the edges, and a phone may draw small text bigger than
-    // asked (Safari's text enlarging, a minimum font size), which left a handful of huge
-    // characters showing only the middle of each word
-    // The characters are drawn at a normal size and the whole block is shrunk to the size
-    // asked for: a phone's or browser's minimum font size would otherwise blow tiny text up
-    // into a few huge, unreadable characters. Shrinking is untouched by that minimum
-    const { advance, line } = this.measureCell();
-    const shrink = this.fontSize / DRAW_SIZE;
-    this.cols = Math.max(1, Math.floor(this.width / (advance * shrink)));
-    this.rows = Math.max(1, Math.floor(this.height / (line * shrink)));
-    this.lineHeight = line;
-    
+    // sharp on a dense screen, but no more than 2x: it's repainted many times a second
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.max(1, Math.round(this.width * dpr));
+    this.canvas.height = Math.max(1, Math.round(this.height * dpr));
+    const ctx = this.ctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `${this.fontSize}px ${this.fontFamily}`;
+    ctx.textBaseline = 'top';
+    // as many characters as really fit, measured in the font itself
+    this.advance = ctx.measureText('M').width || this.fontSize * 0.6;
+    this.cols = Math.max(1, Math.floor(this.width / this.advance));
+    this.rows = Math.max(1, Math.floor(this.height / this.fontSize));
+    this.offsetX = (this.width - this.cols * this.advance) / 2;
+    this.offsetY = (this.height - this.rows * this.fontSize) / 2;
+    this.text = '';
+
     // WebGL draws exactly one pixel per character: the scene is only ever seen as this grid,
     // so drawing it any larger is wasted work (and a phone's screen is 3x)
     this.renderer.setSize(this.cols, this.rows, false);
     this.pixels = new Uint8Array(this.cols * this.rows * 4);
-    this.pre.style.fontFamily = this.fontFamily;
-    this.pre.style.fontSize = `${DRAW_SIZE}px`;
-    this.pre.style.transformOrigin = '0 0';
-    this.pre.style.transform = `scale(${shrink})`;
-    this.pre.style.margin = '0';
-    this.pre.style.padding = '0';
-    this.pre.style.lineHeight = `${this.lineHeight}px`;
-    this.pre.style.position = 'absolute';
-    this.pre.style.left = '0';
-    this.pre.style.top = '0';
-    this.pre.style.zIndex = '9';
-    // Follow the site theme: dark ink on the light background, cream on dark.
-    this.pre.style.color = 'var(--foreground)';
-    this.pre.style.backgroundAttachment = 'fixed';
-    
-    // Crucial: Use 'difference' blend mode so ascii pops on dark backgrounds, or 'normal' if you want pure white.
-    this.pre.style.mixBlendMode = 'normal';
-    
-    // Explicit sizing
-    // as big as the box once shrunk
-    this.pre.style.width = `${100 / shrink}%`;
-    this.pre.style.height = `${100 / shrink}%`;
-    this.pre.style.overflow = 'hidden';
-    this.pre.style.display = 'block';
-    this.pre.style.textAlign = 'center'; // Center the ASCII art horizontally
-    this.pre.style.whiteSpace = 'pre'; // CRITICAL: Preserve spaces exactly as rendered
-    this.pre.style.letterSpacing = '0px';
-    // phones may enlarge small text to make it readable: here that breaks the grid
-    this.pre.style.setProperty('-webkit-text-size-adjust', 'none');
-    this.pre.style.setProperty('text-size-adjust', 'none');
-    this.pre.style.pointerEvents = 'none'; // pass clicks through to video
   }
-  
+
   render(scene: THREE.Scene, camera: THREE.Camera) {
     this.renderer.render(scene, camera);
     // read back in the same task as the draw, so no preserved drawing buffer is needed
@@ -202,46 +176,71 @@ class AsciiFilter {
     this.asciiify(this.pixels, w, h);
     this.hue();
   }
-  
+
   asciiify(px: Uint8Array, w: number, h: number) {
     const last = this.charset.length - 1;
-    let str = "";
+    const lines: string[] = [];
     // WebGL's rows run bottom to top
     for (let y = h - 1; y >= 0; y--) {
+      let row = '';
       for (let x = 0; x < w; x++) {
         const i = (x + y * w) * 4;
         const a = px[i + 3];
         if (a === 0) {
-          str += " ";
+          row += ' ';
           continue;
         }
         // the colours come back multiplied by their alpha: undo that, as a 2D canvas would
         const gray = Math.min((0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / a, 1);
         let idx = Math.floor((1 - gray) * last);
         if (this.invert) idx = last - idx;
-        str += this.charset[idx];
+        row += this.charset[idx];
       }
-      str += "\n";
+      lines.push(row);
     }
-    // only touch the page when the picture actually changed
-    if (str !== this.text) {
-      this.text = str;
-      this.pre.textContent = str;
+
+    // the theme can change at any time: check the ink colour every second or so
+    const now = performance.now();
+    let inkChanged = false;
+    if (!this.ink || now - this.inkCheckedAt > 1000) {
+      this.inkCheckedAt = now;
+      const ink = getComputedStyle(this.domElement).color;
+      inkChanged = ink !== this.ink;
+      this.ink = ink;
+    }
+    // only paint when the picture actually changed
+    const str = lines.join('\n');
+    if (str === this.text && !inkChanged) return;
+    this.text = str;
+
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.fillStyle = this.ink;
+    ctx.font = `${this.fontSize}px ${this.fontFamily}`;
+    ctx.textBaseline = 'top';
+    for (let r = 0; r < lines.length; r++) {
+      const row = lines[r];
+      const y = this.offsetY + r * this.fontSize;
+      // character by character, each in its own cell, so the grid holds in any font
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch !== ' ') ctx.fillText(ch, this.offsetX + c * this.advance, y);
+      }
     }
   }
-  
+
   hue() {
     const deg = (Math.atan2(this.mouse.y - this.center.y, this.mouse.x - this.center.x) * 180) / Math.PI;
     this.deg += (deg - this.deg) * 0.075;
-    // a filter costs a whole extra pass over the text, so skip it while it would do nothing
+    // a filter costs a whole extra pass, so skip it while it would do nothing
     // (always, on touch screens, where there's no cursor to follow)
     const value = Math.abs(this.deg) < 0.5 ? '' : `hue-rotate(${this.deg.toFixed(1)}deg)`;
     if (value !== this.filterValue) {
       this.filterValue = value;
-      this.pre.style.filter = value;
+      this.canvas.style.filter = value;
     }
   }
-  
+
   dispose() {
     document.removeEventListener('mousemove', this.onMouseMove);
   }
