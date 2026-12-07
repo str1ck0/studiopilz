@@ -39,6 +39,10 @@
 html,
 body {
   background: var(--page-edge, var(--background));
+  /* the colour changes going into the walk (to the cave's own) and back out: a slow blend,
+     while the dive's warm light covers the screen, so the strips around Safari's bars never
+     visibly jump from one tone to the other */
+  transition: background-color 1.6s ease;
 }
 
 body {
