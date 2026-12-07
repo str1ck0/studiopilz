@@ -5,8 +5,9 @@ import { useTheme } from 'next-themes'
 
 // from the middle of the screen outward
 const COLORS = {
-  dark: { middle: [26, 26, 26], edge: [40, 40, 45] }, // #1A1A1A
-  light: { middle: [242, 231, 213], edge: [255, 245, 230] }, // #F2E7D5
+  // the same all the way out: a lighter edge read as a border beside the scenes, which are flat
+  dark: { middle: [26, 26, 26], edge: [26, 26, 26] }, // #1A1A1A
+  light: { middle: [242, 231, 213], edge: [242, 231, 213] }, // #F2E7D5
 }
 
 /**
