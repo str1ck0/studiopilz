@@ -97,3 +97,16 @@ html[data-hero="off"] .home-sound {
   50% { opacity: 1; transform: translateX(4%); }
   100% { opacity: 0; transform: translateX(0); }
 }
+
+/* On a touch screen, walking the path is a flick, and a flick glides on: it would sail past
+   the sculptures. While the walk is on screen, a flick comes to rest at the nearest one (and
+   at the studio at the end) when it ends close by. With a mouse wheel, scrolling is left alone. */
+@media (pointer: coarse) {
+  html[data-walk='on'] {
+    scroll-snap-type: y proximity;
+  }
+  .walk-stop {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

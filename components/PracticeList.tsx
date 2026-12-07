@@ -106,7 +106,7 @@ export default function PracticeList({ offerings }: { offerings: Offering[] }) {
               {row.title}
             </span>
             {/* one line of tags everywhere, so the rows stay the same height */}
-            <span className="relative whitespace-nowrap font-mono text-[min(2.8cqw,11px)] uppercase leading-snug tracking-wider opacity-60">
+            <span className="relative whitespace-nowrap font-mono text-[clamp(10px,2.8cqw,11px)] uppercase leading-snug tracking-wider opacity-60">
               {row.tags}
             </span>
           </>
