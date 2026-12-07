@@ -217,7 +217,7 @@ export default function ForestExperience({ projects, studio }: { projects: Proje
               atEnd ? 'pointer-events-auto' : ''
             }`}
           >
-            <p className="font-mono text-[0.65rem] tracking-wide opacity-60">The end of the walk</p>
+            <p className="font-mono text-[0.65rem] tracking-wide opacity-60">Thanks for taking a walk with us.</p>
             <p className="mt-1 text-xl font-semibold leading-tight tracking-[-0.04em] sm:text-2xl [@media(max-height:500px)]:text-lg">
               Studio Pilz
             </p>

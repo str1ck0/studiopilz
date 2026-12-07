@@ -1598,11 +1598,11 @@ function studioSlide(studio: StudioInfo, portrait: boolean) {
     ctx.fillStyle = '#2a1d14'
     ctx.textBaseline = 'top'
     let y = pad
-    ctx.font = `34px ${mono}`
-    ctx.globalAlpha = 0.6
-    ctx.fillText('The end of the walk', pad, y)
+    ctx.font = `${portrait ? 40 : 38}px ${mono}`
+    ctx.globalAlpha = 0.75
+    ctx.fillText('Thanks for taking a walk with us.', pad, y)
     ctx.globalAlpha = 1
-    y += 60
+    y += 66
     ctx.font = `600 ${portrait ? 130 : 150}px ${sans}`
     ctx.fillText('Studio Pilz', pad - 6, y)
     y += portrait ? 170 : 190
@@ -1690,12 +1690,10 @@ function StudioWall({ studio, dark, motion }: { studio: StudioInfo; dark: boolea
   useEffect(() => () => beamGeometry.dispose(), [beamGeometry])
   const state = useRef({ amount: 0, since: -1 })
 
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ clock }, delta) => {
     const st = state.current
-    // switches on as you come into the chamber
-    const close = camera.position.distanceTo(place.center) < 12
-    if (close && st.since < 0) st.since = clock.elapsedTime
-    if (!close) st.since = -1
+    // always on, so it's there to be seen down the walk (it flickers on as the space appears)
+    if (st.since < 0) st.since = clock.elapsedTime
     const warm = st.since < 0 ? 0 : THREE.MathUtils.clamp((clock.elapsedTime - st.since - 0.4) / 0.8, 0, 1)
     const flicker = motion && warm > 0 && warm < 1 ? 0.7 + 0.3 * Math.sin(clock.elapsedTime * 57) * Math.sin(clock.elapsedTime * 21) : 1
     st.amount = THREE.MathUtils.damp(st.amount, warm * flicker, 10, delta)
@@ -1722,7 +1720,16 @@ function StudioWall({ studio, dark, motion }: { studio: StudioInfo; dark: boolea
         rotation-y={place.face}
         onClick={(e) => {
           e.stopPropagation()
+          document.body.style.cursor = ''
           window.location.assign('/about')
+        }}
+        // it's a link: the cursor says so
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = ''
         }}
       >
         <planeGeometry args={[place.width, place.height]} />
