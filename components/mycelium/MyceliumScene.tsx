@@ -266,17 +266,22 @@ const haloVertex = /* glsl */ `
 const haloFragment = /* glsl */ `
   uniform vec3 uColor;
   uniform float uStrength;
+  uniform float uGrain;
   varying vec2 vUv;
   void main() {
     float d = length(vUv - 0.5) * 2.0;
     float a = pow(clamp(1.0 - d, 0.0, 1.0), 2.2) * uStrength;
+    // the glow fades over only a few shades, which show as rings (one read as a border):
+    // a grain about one shade deep blends them into a smooth fade, like the page behind it
+    float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    a = max(a + (n - 0.5) * uGrain * step(d, 1.0), 0.0);
     gl_FragColor = vec4(uColor, a);
   }
 `
 
 function Halo({ shared, palette }: { shared: RefObject<SharedState>; palette: Palette }) {
   const uniforms = useMemo(
-    () => ({ uColor: { value: new THREE.Color() }, uStrength: { value: 0 } }),
+    () => ({ uColor: { value: new THREE.Color() }, uStrength: { value: 0 }, uGrain: { value: 0 } }),
     []
   )
   useEffect(() => {
@@ -286,6 +291,9 @@ function Halo({ shared, palette }: { shared: RefObject<SharedState>; palette: Pa
   useFrame(() => {
     if (!material.current) return
     // bright on the landing, fades as the network takes over
+    // one shade's worth of glow: by day it lifts the beige only a little, so each shade is a
+    // big step; by night the glow is added onto near-black, so the steps are fine
+    material.current.uniforms.uGrain.value = palette.blending === THREE.AdditiveBlending ? 0.006 : 0.035
     material.current.uniforms.uStrength.value =
       palette.haloStrength * (1 - Math.min(shared.current.growth * 1.6, 0.85))
   })
