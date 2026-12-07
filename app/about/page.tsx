@@ -12,6 +12,7 @@ import ZoomChapters from '@/components/ZoomChapters'
 export const revalidate = 60
 
 // the tools we're working with right now: grows as we do
+// shown only if the skills in Sanity are empty
 const TOOLS = ['TouchDesigner', 'Ollama', 'Whisper', 'WebGL', 'Three.js', 'p5.js', 'Web technologies', 'Blender']
 
 const OFFERINGS = [
@@ -114,7 +115,7 @@ export default async function AboutPage() {
           </p>
           {/* solid tags, so the spores drifting behind the page don't run through the words */}
           <ul className="mt-6 flex max-w-2xl flex-wrap gap-2 font-mono text-xs tracking-wide">
-            {TOOLS.map((tool) => (
+            {(about?.skills?.length ? about.skills : TOOLS).map((tool) => (
               <li
                 key={tool}
                 className="bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] px-3 py-1.5 text-foreground"
