@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { T, doorAt, fadeWindow, makeTimeline } from './mycelium/timeline'
 import { setHomeHero } from '@/lib/spores'
-import { MENU_CLOSED, openMenu } from '@/lib/menu'
+import { setCurtain } from '@/lib/dive'
+import { WALK_SELECTOR } from './forest/ForestExperience'
+import SoundSwitch from './SoundSwitch'
 
 // Three.js is client-only
 const MyceliumScene = dynamic(() => import('./mycelium/MyceliumScene'), { ssr: false })
@@ -16,10 +18,10 @@ const PILZ_CROP: [number, number, number, number] = [0.19, 0.5, 0.81, 0.5]
 
 // the four lines of the journey, drawn as living ASCII
 const PHRASES = [
-  'welcome',
-  'bring\ncuriosity',
-  'let us bend\nyour\nperception',
-  'leave with\nnewborn\nwonder',
+  'Welcome',
+  'Bring\ncuriosity',
+  'Let us bend\nyour\nperception',
+  'Leave with\nnewborn\nwonder',
 ]
 
 function show(el: HTMLElement | null, opacity: number, rise = 24) {
@@ -52,9 +54,7 @@ export default function HomeJourney() {
   // which phrase the ASCII layer is drawing
   const [phrase, setPhrase] = useState(0)
   // the warm light that fills the screen as we arrive inside the mushroom
-  const veilRef = useRef<HTMLDivElement>(null)
   // the menu opens once per glide in; scrolling back out a little arms it again
-  const armed = useRef(true)
 
   useEffect(() => {
     const update = () => {
@@ -118,12 +118,24 @@ export default function HomeJourney() {
       const next = u < 1.275 ? 0 : u < 1.95 ? 1 : u < 2.6 ? 2 : 3
       setPhrase((prev) => (prev === next ? prev : next))
 
-      if (veilRef.current) veilRef.current.style.opacity = String(Math.min(Math.max((door - 0.55) / 0.4, 0), 1))
-      // inside: the menu opens
-      if (door >= 0.92 && armed.current) {
-        armed.current = false
-        openMenu()
-      } else if (door < 0.7) armed.current = true
+      // inside the glass its warm light fills the screen; it holds while the space below the
+      // ground scrolls in underneath, then clears as you carry on down into it
+      const light = Math.min(Math.max((door - 0.35) / 0.55, 0), 1)
+      let amount = light * light * (3 - 2 * light)
+      let through = 0
+      const walk = document.querySelector<HTMLElement>(WALK_SELECTOR)
+      if (walk) {
+        const vh = window.innerHeight
+        const top = walk.getBoundingClientRect().top
+        // (the walk waits hidden right under the last screen of the dive, and shows once
+        // it's in place: from there the light clears as you carry on down)
+        through = 1 - top / vh
+        if (top <= 1) {
+          const clear = Math.min(Math.max(-top / (vh * 0.55), 0), 1)
+          amount = 1 - clear * clear * (3 - 2 * clear)
+        }
+      }
+      setCurtain(amount, through)
 
       // in the closing scene the threads melt into the page instead of ending in a hard edge
       if (sceneRef.current) {
@@ -134,21 +146,13 @@ export default function HomeJourney() {
         sceneRef.current.style.webkitMaskImage = mask
       }
     }
-    // closing the menu from inside the mushroom drifts back out to the network
-    const onMenuClosed = () => {
-      if (doorAt(timeline, journeyRef.current) < 0.9 || !sectionRef.current) return
-      const top = sectionRef.current.getBoundingClientRect().top + window.scrollY
-      const vh = stageRef.current?.clientHeight || window.innerHeight
-      window.scrollTo({ top: top + (timeline.endStart + T) * vh, behavior: 'smooth' })
-    }
     update()
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
-    window.addEventListener(MENU_CLOSED, onMenuClosed)
     return () => {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
-      window.removeEventListener(MENU_CLOSED, onMenuClosed)
+      setCurtain(0)
       delete document.documentElement.dataset.hero
       setHomeHero(false)
     }
@@ -170,7 +174,7 @@ export default function HomeJourney() {
         </div>
 
         {/* landing: the mushroom between "studio" and "pilz", and a quiet nudge */}
-        <p className="sr-only">studio pilz</p>
+        <p className="sr-only">Studio Pilz</p>
         <div
           ref={studioRef}
           className="pointer-events-none absolute inset-x-0 top-[3vh] h-[22vh] md:inset-x-auto md:left-[3vw] md:top-[30vh] md:h-[34vh] md:w-[36vw] mix-blend-difference will-change-transform"
@@ -204,6 +208,11 @@ export default function HomeJourney() {
           )}
         </div>
 
+        {/* the header (and its sound switch) is hidden through the journey: this one stands in */}
+        <div className="home-sound absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-2 z-10 sm:right-4 md:right-6">
+          <SoundSwitch always />
+        </div>
+
         <div ref={hintRef} className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center">
           <span className="font-mono text-xs uppercase tracking-[0.3em] opacity-50 animate-pulse">
             scroll
@@ -213,7 +222,7 @@ export default function HomeJourney() {
         {/* the network unravels */}
         <div ref={welcomeRef} className={`${layer} items-end`}>
           <div>
-            <h1 className="sr-only">welcome to studio pilz</h1>
+            <h1 className="sr-only">Welcome to Studio Pilz</h1>
             <p className={definition}>
               <span className="font-bold">Pilz</span>{' '}
               <span className="font-mono text-sm opacity-60">/pɪlts/</span>{' '}
@@ -228,7 +237,7 @@ export default function HomeJourney() {
         {/* the dive */}
         <div ref={curiosityRef} className={`${layer} items-end justify-end text-right`}>
           <div className="flex flex-col items-end">
-            <p className="sr-only">bring curiosity</p>
+            <p className="sr-only">Bring curiosity</p>
             <p className={definition}>
               <span className="font-bold">stu·di·o</span>{' '}
               <span className="font-mono text-sm opacity-60">/ˈstjuːdɪəʊ/</span>{' '}
@@ -243,7 +252,7 @@ export default function HomeJourney() {
           ref={asciiRef}
           className="pointer-events-none absolute inset-0 flex items-center justify-center mix-blend-difference opacity-0"
         >
-          <p className="sr-only">let us bend your perception</p>
+          <p className="sr-only">Let us bend your perception</p>
           <div className="w-full h-[75vh]">
             <ASCIIText
               text={PHRASES[phrase]}
@@ -263,16 +272,8 @@ export default function HomeJourney() {
           className="pointer-events-none absolute inset-0 flex items-end justify-center p-6 pb-16 md:p-16 text-center opacity-0 will-change-transform"
           style={{ visibility: 'hidden' }}
         >
-          <p className="sr-only">leave with newborn wonder</p>
+          <p className="sr-only">Leave with newborn wonder</p>
         </div>
-
-        {/* inside the mushroom: its light fills the screen, and the menu opens */}
-        <div
-          ref={veilRef}
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-0"
-          style={{ background: 'radial-gradient(circle at 50% 50%, var(--glow) 0%, color-mix(in srgb, var(--glow) 35%, var(--background)) 45%, var(--background) 100%)' }}
-        />
       </div>
     </section>
   )

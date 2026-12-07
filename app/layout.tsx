@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DiveCurtain from '@/components/DiveCurtain'
 import { Inter, Share_Tech_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -46,6 +47,7 @@ export default async function RootLayout({
           <SiteChrome settings={siteSettings ?? null} />
           {children}
           <Footer settings={siteSettings ?? null} />
+          <DiveCurtain />
         </ThemeProvider>
       </body>
     </html>

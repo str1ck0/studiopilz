@@ -115,7 +115,15 @@ class AsciiFilter {
   }
   
   reset() {
-    this.cols = Math.max(1, Math.floor(this.width / (this.fontSize * 0.55))); // 0.55 is roughly the font aspect ratio
+    // as many characters as really fit across: measured in the font itself (a guess at its
+    // width made each row a little too long, so wide words ran off the screen's edges)
+    const probe = document.createElement('canvas').getContext('2d');
+    let advance = this.fontSize * 0.6;
+    if (probe) {
+      probe.font = `${this.fontSize}px ${this.fontFamily}`;
+      advance = probe.measureText('M').width || advance;
+    }
+    this.cols = Math.max(1, Math.floor(this.width / advance));
     this.rows = Math.max(1, Math.floor(this.height / this.fontSize));
     
     // WebGL draws exactly one pixel per character: the scene is only ever seen as this grid,

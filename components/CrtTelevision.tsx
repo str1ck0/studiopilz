@@ -235,7 +235,7 @@ function drawOverlay(
   ctx.font = `${ch * 0.032}px ${o.fonts.mono}`
   ctx.textAlign = 'right'
   ctx.fillStyle = 'rgba(255,255,255,0.55)'
-  ctx.fillText('studio pilz', cw - mx, ch * 0.15)
+  ctx.fillText('Studio Pilz', cw - mx, ch * 0.15)
   ctx.textAlign = 'left'
 }
 
