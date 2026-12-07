@@ -1,7 +1,6 @@
 import { getProjects } from '@/sanity/lib/api'
 import ProjectReel from '@/components/ProjectReel'
 import { AnimatedSection } from '@/components/AnimatedSection'
-import PracticeList from '@/components/PracticeList'
 
 export const revalidate = 60
 
@@ -9,15 +8,6 @@ export const metadata = {
   title: 'Work | Studio Pilz',
   description: 'Selected creative technology and design projects by Studio Pilz.',
 }
-
-// the tools we're working with right now: grows as we do
-const TOOLS = ['TouchDesigner', 'Ollama', 'Whisper', 'WebGL', 'Three.js', 'p5.js', 'Web technologies', 'Blender']
-
-const OFFERINGS = [
-  { title: 'Installations', tags: 'interactive, generative, digital, analog' },
-  { title: 'Web development', tags: 'websites, web apps, digital experiences' },
-  { title: 'Design', tags: 'graphic design, visual identity, art direction' },
-]
 
 export default async function WorkPage() {
   const projects = await getProjects()
@@ -28,32 +18,6 @@ export default async function WorkPage() {
         <div className="mb-16 border-b border-foreground/10 pb-8 flex flex-col md:flex-row items-baseline justify-between gap-4">
           <h1 className="font-semibold leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>Work</h1>
         </div>
-
-        {/* What we do: our offerings and the practice behind them */}
-        <AnimatedSection className="mb-24">
-          <div className="mb-10 md:mb-14">
-            <h2 className="mb-2 text-2xl font-semibold tracking-[-0.03em]">What we do</h2>
-            <div className="w-12 h-px bg-black dark:bg-white opacity-20"></div>
-          </div>
-          <PracticeList offerings={OFFERINGS} />
-          <p className="mt-12 max-w-2xl text-lg leading-relaxed text-foreground md:mt-16 md:text-xl">
-            We&rsquo;re creative technologists. We design, code and build, for the browser and for physical
-            space, always exploring new tools to make things that feel alive.
-          </p>
-          <div className="mt-6 max-w-2xl font-mono text-xs tracking-wide">
-            {/* solid tags, so the spores drifting behind the page don't run through the words */}
-            <ul className="flex flex-wrap gap-2">
-              {TOOLS.map((tool) => (
-                <li
-                  key={tool}
-                  className="bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] px-3 py-1.5 text-foreground"
-                >
-                  {tool}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </AnimatedSection>
 
         <AnimatedSection delay={0.15} className="border-t border-foreground/10 pt-12">
           <h2 className="text-2xl font-semibold tracking-[-0.03em]">Projects</h2>

@@ -82,7 +82,8 @@ export default function PracticeList({ offerings }: { offerings: Offering[] }) {
   return (
     <ul
       ref={listRef}
-      className="flex flex-col gap-2 md:gap-3"
+      // sized by its own width, not the screen's, so it fits whatever column it sits in
+      className="@container flex flex-col gap-2 md:gap-3"
       onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
     >
       {rows.map((row, i) => {
@@ -94,18 +95,18 @@ export default function PracticeList({ offerings }: { offerings: Offering[] }) {
         const waiting = reached !== null && i > reached
         const slide = waiting ? (tagsFirst ? SLIDE_PX : -SLIDE_PX) : 0
         const fill = reached === null ? HOVER_FILL : SCROLL_FILL
-        // phones and tablets: tags always sit under the title, so every row is the same height.
-        // wide screens: tags sit beside the title, on alternating sides.
-        const layout = `flex-col items-start gap-x-5 gap-y-1 px-3 py-1.5 lg:flex-row lg:items-baseline md:px-5 md:py-2 ${
-          tagsFirst ? 'lg:flex-row-reverse lg:justify-end' : ''
+        // narrow columns: tags always sit under the title, so every row is the same height.
+        // wide ones: tags sit beside the title, on alternating sides.
+        const layout = `flex-col items-start gap-x-5 gap-y-1 px-3 py-1.5 @5xl:flex-row @5xl:items-baseline md:px-5 md:py-2 ${
+          tagsFirst ? '@5xl:flex-row-reverse @5xl:justify-end' : ''
         }`
         const words = (
           <>
-            <span className="relative whitespace-nowrap font-mono text-[min(7.4vw,6rem)] uppercase leading-none tracking-tight lg:text-[min(6.2vw,6rem)]">
+            <span className="relative whitespace-nowrap font-mono text-[min(8.5cqw,6rem)] uppercase leading-none tracking-tight @5xl:text-[min(6.5cqw,6rem)]">
               {row.title}
             </span>
             {/* one line of tags everywhere, so the rows stay the same height */}
-            <span className="relative whitespace-nowrap font-mono text-[min(2.5vw,11px)] uppercase leading-snug tracking-wider opacity-60">
+            <span className="relative whitespace-nowrap font-mono text-[min(2.8cqw,11px)] uppercase leading-snug tracking-wider opacity-60">
               {row.tags}
             </span>
           </>

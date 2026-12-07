@@ -5,10 +5,20 @@ import { getAboutData, getGuestbookEntries } from '@/sanity/lib/api'
 import { urlForImage } from '@/sanity/lib/image'
 import { PortableText } from '@portabletext/react'
 import DrawingPad from '@/components/DrawingPad'
+import PracticeList from '@/components/PracticeList'
 import GuestbookGallery from '@/components/GuestbookGallery'
 import ZoomChapters from '@/components/ZoomChapters'
 
 export const revalidate = 60
+
+// the tools we're working with right now: grows as we do
+const TOOLS = ['TouchDesigner', 'Ollama', 'Whisper', 'WebGL', 'Three.js', 'p5.js', 'Web technologies', 'Blender']
+
+const OFFERINGS = [
+  { title: 'Installations', tags: 'interactive, generative, digital, analog' },
+  { title: 'Web development', tags: 'websites, web apps, digital experiences' },
+  { title: 'Design', tags: 'graphic design, visual identity, art direction' },
+]
 
 export default async function AboutPage() {
   const about = await getAboutData()
@@ -89,6 +99,29 @@ export default async function AboutPage() {
               )}
             </div>
           </div>
+      ),
+    },
+    {
+      title: 'What we do',
+      body: (
+        <div>
+          <PracticeList offerings={OFFERINGS} />
+          <p className="mt-12 max-w-2xl text-lg leading-relaxed text-foreground md:mt-16 md:text-xl">
+            We&rsquo;re creative technologists. We design, code and build, for the browser and for physical
+            space, always exploring new tools to make things that feel alive.
+          </p>
+          {/* solid tags, so the spores drifting behind the page don't run through the words */}
+          <ul className="mt-6 flex max-w-2xl flex-wrap gap-2 font-mono text-xs tracking-wide">
+            {TOOLS.map((tool) => (
+              <li
+                key={tool}
+                className="bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] px-3 py-1.5 text-foreground"
+              >
+                {tool}
+              </li>
+            ))}
+          </ul>
+        </div>
       ),
     },
     {
