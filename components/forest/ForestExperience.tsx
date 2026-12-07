@@ -341,6 +341,8 @@ export default function ForestExperience({
           {captionProject && captioned !== null && (
             <Link
               href={`/work/${captionProject.slug}`}
+              // opens over the walk (app/@modal): the walk stays put, its sound plays on
+              scroll={false}
               tabIndex={project ? 0 : -1}
               aria-hidden={!project}
               className={`group w-full max-w-md rounded-2xl bg-[var(--background)] px-5 py-4 text-foreground [@media(max-height:500px)]:max-w-sm [@media(max-height:500px)]:py-2 shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-glow ${
@@ -414,6 +416,8 @@ export default function ForestExperience({
                   <li key={p._id}>
                     <Link
                       href={`/work/${p.slug}`}
+                      scroll={false}
+                      onClick={() => setListOpen(false)}
                       className="flex min-h-12 items-baseline justify-between gap-4 py-2 outline-none hover:text-glow focus-visible:text-glow"
                     >
                       <span className="font-semibold tracking-[-0.02em]">{p.title}</span>

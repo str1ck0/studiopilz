@@ -35,8 +35,11 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({
   children,
+  modal,
 }: Readonly<{
   children: React.ReactNode;
+  // a project opened over the page (app/@modal)
+  modal: React.ReactNode;
 }>) {
   const siteSettings = await getSiteSettings()
 
@@ -48,6 +51,7 @@ export default async function RootLayout({
           {children}
           <Footer settings={siteSettings ?? null} />
           <DiveCurtain />
+          {modal}
         </ThemeProvider>
       </body>
     </html>
