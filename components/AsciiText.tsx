@@ -72,6 +72,8 @@ class AsciiFilter {
   fontSize: number;
   fontFamily: string;
   charset: string;
+  /** one row's height, as drawn */
+  lineHeight = 0;
   width: number = 0;
   height: number = 0;
   center: { x: number; y: number } = { x: 0, y: 0 };
@@ -110,21 +112,38 @@ class AsciiFilter {
     this.mouse = { x: this.center.x, y: this.center.y };
   }
   
+  /** the size of one character as the page draws it, in the same pixels as width and height */
+  measureCell() {
+    const probe = document.createElement('span');
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;line-height:1em;letter-spacing:0;font-size:${this.fontSize}px;font-family:${this.fontFamily};-webkit-text-size-adjust:none;text-size-adjust:none`;
+    probe.textContent = 'M'.repeat(50);
+    // on the page itself, so it's measured even before the art is attached
+    document.body.appendChild(probe);
+    const box = probe.getBoundingClientRect();
+    // the size it's really drawn at (a minimum font size can raise it), which the lines follow
+    const drawn = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    const advance = box.width / 50;
+    const line = drawn > 0 ? drawn : box.height;
+    return {
+      advance: advance > 0 ? advance : this.fontSize * 0.6,
+      line: line > 0 ? line : this.fontSize,
+    };
+  }
+
   onMouseMove(e: MouseEvent) {
     this.mouse = { x: (e.clientX * PX_RATIO), y: (e.clientY * PX_RATIO) };
   }
   
   reset() {
-    // as many characters as really fit across: measured in the font itself (a guess at its
-    // width made each row a little too long, so wide words ran off the screen's edges)
-    const probe = document.createElement('canvas').getContext('2d');
-    let advance = this.fontSize * 0.6;
-    if (probe) {
-      probe.font = `${this.fontSize}px ${this.fontFamily}`;
-      advance = probe.measureText('M').width || advance;
-    }
+    // as many characters as really fit: measured as the page actually draws them. A guess
+    // at the width made rows run off the edges, and a phone may draw small text bigger than
+    // asked (Safari's text enlarging, a minimum font size), which left a handful of huge
+    // characters showing only the middle of each word
+    const { advance, line } = this.measureCell();
     this.cols = Math.max(1, Math.floor(this.width / advance));
-    this.rows = Math.max(1, Math.floor(this.height / this.fontSize));
+    this.rows = Math.max(1, Math.floor(this.height / line));
+    this.lineHeight = line;
     
     // WebGL draws exactly one pixel per character: the scene is only ever seen as this grid,
     // so drawing it any larger is wasted work (and a phone's screen is 3x)
@@ -134,7 +153,7 @@ class AsciiFilter {
     this.pre.style.fontSize = `${this.fontSize}px`;
     this.pre.style.margin = '0';
     this.pre.style.padding = '0';
-    this.pre.style.lineHeight = '1em';
+    this.pre.style.lineHeight = `${this.lineHeight}px`;
     this.pre.style.position = 'absolute';
     this.pre.style.left = '0';
     this.pre.style.top = '0';
@@ -154,6 +173,9 @@ class AsciiFilter {
     this.pre.style.textAlign = 'center'; // Center the ASCII art horizontally
     this.pre.style.whiteSpace = 'pre'; // CRITICAL: Preserve spaces exactly as rendered
     this.pre.style.letterSpacing = '0px';
+    // phones may enlarge small text to make it readable: here that breaks the grid
+    this.pre.style.setProperty('-webkit-text-size-adjust', 'none');
+    this.pre.style.setProperty('text-size-adjust', 'none');
     this.pre.style.pointerEvents = 'none'; // pass clicks through to video
   }
   
