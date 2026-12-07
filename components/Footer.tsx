@@ -7,7 +7,7 @@ export default function Footer({ settings }: { settings: SiteSettings | null }) 
   const pathname = usePathname()
   // the walk (on its own, and at the bottom of the home page) is a scene from edge to edge:
   // nothing under it
-  if (pathname.startsWith('/studio') || pathname === '/forest' || pathname === '/') return null
+  if (pathname.startsWith('/studio') || pathname === '/forest' || pathname === '/work' || pathname === '/') return null
 
   const socials = settings?.socialLinks ?? []
   // the shop is a single screen, so its footer sits pinned to the bottom edge
