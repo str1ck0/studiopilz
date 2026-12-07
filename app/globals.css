@@ -111,9 +111,14 @@ html[data-hero="off"] .home-sound {
   }
 }
 
-/* in the walk the page is the dark earth: Safari tints the strips around its bars to match,
-   instead of the beige of the rest of the site showing as a band above and below the scene */
+/* in the walk the page takes the cave's own colour (its fog: sandy by day, dark earth at
+   night), so Safari tints the strips around its bars to match the scene instead of showing a
+   band of a different colour above and below it */
 html[data-walk='on'],
 html[data-walk='on'] body {
-  background: #120a07;
+  background: #d8c6a8;
+}
+html.dark[data-walk='on'],
+html.dark[data-walk='on'] body {
+  background: #100a06;
 }
