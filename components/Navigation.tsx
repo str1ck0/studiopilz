@@ -257,14 +257,14 @@ function ContactSprout({
               className="grid overflow-hidden grid-cols-[auto_auto] gap-x-8 gap-y-1 pb-1 font-mono text-xs tracking-wide"
             >
               <div>
-                <p className="mb-1 opacity-50">Say hello</p>
+                <p className="mb-1 opacity-50">Say Hello</p>
                 <a href={`mailto:${email}`} className={linkClass}>
                   {email}
                 </a>
               </div>
               {socials.length > 0 && (
                 <div>
-                  <p className="mb-1 opacity-50">Find us</p>
+                  <p className="mb-1 opacity-50">Find Us</p>
                   <ul>
                     {socials.map((s) => (
                       <li key={s.platform}>

@@ -6,7 +6,7 @@ export const revalidate = 60
 
 // the walk on its own (on the home page it follows the dive): kept out of search results
 export const metadata = {
-  title: 'The walk | Studio Pilz',
+  title: 'The Walk | Studio Pilz',
   robots: { index: false, follow: false },
 }
 

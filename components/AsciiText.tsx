@@ -82,6 +82,8 @@ class AsciiFilter {
   deg: number;
   invert: boolean;
   fontSize: number;
+  /** 'fit': the characters size themselves to the screen, every time it changes size */
+  fit: boolean;
   fontFamily: string;
   charset: string;
   width: number = 0;
@@ -122,7 +124,8 @@ class AsciiFilter {
 
     this.deg = 0;
     this.invert = invert ?? true;
-    this.fontSize = fontSize ?? 12;
+    this.fit = fontSize === 'fit';
+    this.fontSize = typeof fontSize === 'number' ? fontSize : 12;
     this.fontFamily = fontFamily ?? "Courier New, monospace";
     this.charset = charset ?? " .';:!+*($W&@#";
 
@@ -144,6 +147,10 @@ class AsciiFilter {
   }
 
   reset() {
+    // finer characters on narrower screens, where the width squeezes the words. Worked out
+    // again on every resize: a size picked once, on a wide window, stayed big after the
+    // window was narrowed, leaving only a handful of characters to make out each word
+    if (this.fit) this.fontSize = Math.round(Math.min(12, Math.max(5, window.innerWidth / 110)));
     // sharp on a dense screen, but no more than 2x: it's repainted many times a second
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.max(1, Math.round(this.width * dpr));
@@ -340,7 +347,7 @@ class CanvasTxt {
 
 class CanvAscii {
   textString: string;
-  asciiFontSize: number;
+  asciiFontSize: number | 'fit';
   textFontSize: number;
   textColor: string;
   planeBaseHeight: number;
@@ -443,26 +450,26 @@ class CanvAscii {
         this.material.uniforms.uTexture.value = this.texture;
       }
       
-      // Auto-fit plane geometry inside camera frustum (FOV 45, z=30)
-      const textAspect = this.textCanvas.getWidth() / this.textCanvas.getHeight();
-      
-      const vHeight = 2 * Math.tan((45 / 2) * Math.PI / 180) * 30; // ~24.85
-      const vWidth = vHeight * (this.width / this.height);
-      
-      let planeW = vWidth * FILL;
-      let planeH = planeW / textAspect;
-      
-      if (planeH > vHeight * 0.8) {
-         planeH = vHeight * 0.8;
-         planeW = planeH * textAspect;
-      }
-
-      if (this.geometry) this.geometry.dispose();
-      this.geometry = new THREE.PlaneGeometry(planeW, planeH, 36, 36);
-      if (this.mesh) {
-        this.mesh.geometry = this.geometry;
-      }
+      this.fitPlane();
     }
+  }
+
+  /** sizes the word's plane to fill its box (with room to tilt), whatever shape the box is */
+  fitPlane() {
+    if (!this.textCanvas) return;
+    // inside the camera's view (FOV 45, z=30)
+    const textAspect = this.textCanvas.getWidth() / this.textCanvas.getHeight();
+    const vHeight = 2 * Math.tan((45 / 2) * Math.PI / 180) * 30; // ~24.85
+    const vWidth = vHeight * (this.width / this.height);
+    let planeW = vWidth * FILL;
+    let planeH = planeW / textAspect;
+    if (planeH > vHeight * 0.8) {
+      planeH = vHeight * 0.8;
+      planeW = planeH * textAspect;
+    }
+    if (this.geometry) this.geometry.dispose();
+    this.geometry = new THREE.PlaneGeometry(planeW, planeH, 36, 36);
+    if (this.mesh) this.mesh.geometry = this.geometry;
   }
 
   setMesh() {
@@ -511,6 +518,11 @@ class CanvAscii {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.filter.setSize(w, h);
+    // the box changed shape: the word is fitted to it again, or it ran off a narrowed box
+    if (this.mesh) this.fitPlane();
+    // and it faces straight ahead again: a cursor spot kept from the old size lay far outside
+    // the new box, and tipped the word steeply away
+    this.mouse = { x: w / 2, y: h / 2 };
   }
   
   onMouseMove(evt: any) {
@@ -582,7 +594,8 @@ class CanvAscii {
 
 export interface ASCIITextProps {
   text?: string;
-  asciiFontSize?: number;
+  /** a size in pixels, or 'fit' to follow the screen's width */
+  asciiFontSize?: number | 'fit';
   textFontSize?: number;
   textColor?: string;
   planeBaseHeight?: number;

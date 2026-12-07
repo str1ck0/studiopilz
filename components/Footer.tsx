@@ -29,7 +29,8 @@ export default function Footer({ settings }: { settings: SiteSettings | null }) 
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:opacity-100 transition-opacity"
+            // a full finger's height to tap, though the words stay small
+            className="inline-flex min-h-11 items-center hover:opacity-100 transition-opacity"
           >
             {link.platform} ↗
           </a>

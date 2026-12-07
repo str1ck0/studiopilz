@@ -97,6 +97,7 @@ export default defineType({
     defineField({
       name: 'skills',
       title: 'Skills / Technical Capabilities',
+      description: 'Shown as tags under What We Do on the studio page, in this order.',
       type: 'array',
       of: [{ type: 'string' }],
     }),

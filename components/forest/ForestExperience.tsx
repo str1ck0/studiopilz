@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Project } from '@/types'
 import { setSoundOn, useMakesSound, useSoundOn } from '@/lib/sound'
 import { ForestAudio, noteFor } from './audio'
-import { CHAMBER, LAKE, groundHeight, projectMushrooms, walkMap } from './world'
+import { CHAMBER, LAKE, VIEW_BEFORE, groundHeight, projectMushrooms, walkMap } from './world'
 
 // three.js only loads in the browser
 const ForestScene = dynamic(() => import('./ForestScene'), { ssr: false })
@@ -55,6 +55,21 @@ export default function ForestExperience({
   // where each project's mushroom stands along the walk
   const spots = useMemo(() => projectMushrooms(projects.length), [projects.length])
   const toTrail = useMemo(() => walkMap(spots), [spots])
+  // where to stop for each mushroom (its best view) and for the studio at the end, as scroll
+  // progress: on a touch screen a flick comes to rest there rather than sailing past
+  const stops = useMemo(() => {
+    const progressAt = (trail: number) => {
+      let lo = 0
+      let hi = 1
+      for (let k = 0; k < 30; k++) {
+        const mid = (lo + hi) / 2
+        if (toTrail(mid) < trail) lo = mid
+        else hi = mid
+      }
+      return (lo + hi) / 2
+    }
+    return [...spots.map((s) => progressAt(s.at - VIEW_BEFORE)), 1]
+  }, [spots, toTrail])
   // the one you're walking up to, and every one you've met
   const [near, setNear] = useState<number | null>(null)
   const foundRef = useRef<Set<number>>(new Set())
@@ -104,7 +119,9 @@ export default function ForestExperience({
       // after the dive, until its stage is in place, the walk stays hidden behind the light
       if (stageRef.current && afterDive)
         stageRef.current.style.visibility = section.getBoundingClientRect().top > 1 ? 'hidden' : ''
-      const span = Math.max(section.offsetHeight - window.innerHeight, 1)
+      // measured against the stage, not the window: on a phone the window grows and shrinks
+      // as the address bar slides away mid-scroll, which made the walk jump
+      const span = Math.max(section.offsetHeight - (stageRef.current?.offsetHeight || window.innerHeight), 1)
       const p = Math.min(Math.max(-section.getBoundingClientRect().top / span, 0), 1)
       walkRef.current = p
       setWalk(p < 0.015 ? 'start' : p < 0.3 ? 'early' : 'on')
@@ -218,6 +235,15 @@ export default function ForestExperience({
       style={{ height: `${WALK_SCREENS * 100}svh`, marginTop: afterDive ? '-100svh' : undefined }}
     >
       <h2 className="sr-only">Our projects, as sculptures under the ground</h2>
+      {/* resting places for a flick on a touch screen (see .walk-stop) */}
+      {stops.map((p, i) => (
+        <div
+          key={i}
+          aria-hidden
+          className="walk-stop pointer-events-none absolute inset-x-0 h-px"
+          style={{ top: `${p * (WALK_SCREENS - 1) * 100}svh` }}
+        />
+      ))}
       <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
         {loaded && <ForestScene
           projects={projects}
@@ -364,7 +390,7 @@ export default function ForestExperience({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-semibold tracking-[-0.03em]">All projects</h2>
+                <h2 className="text-xl font-semibold tracking-[-0.03em]">All Projects</h2>
                 <button
                   type="button"
                   onClick={() => setListOpen(false)}

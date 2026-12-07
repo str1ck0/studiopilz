@@ -35,7 +35,7 @@ export default function GuestbookGallery({ entries }: { entries: GuestbookEntry[
   return (
     <section className="flex flex-col gap-6" aria-label="Notes from visitors">
       <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 pb-4">
-        <h2 className="text-lg font-bold tracking-tight md:text-xl">Notes from visitors</h2>
+        <h2 className="text-lg font-bold tracking-tight md:text-xl">Notes from Visitors</h2>
         <span className="font-mono text-sm opacity-50">{String(count).padStart(3, '0')}</span>
       </div>
 

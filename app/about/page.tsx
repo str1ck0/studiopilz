@@ -12,6 +12,7 @@ import ZoomChapters from '@/components/ZoomChapters'
 export const revalidate = 60
 
 // the tools we're working with right now: grows as we do
+// shown only if the skills in Sanity are empty
 const TOOLS = ['TouchDesigner', 'Ollama', 'Whisper', 'WebGL', 'Three.js', 'p5.js', 'Web technologies', 'Blender']
 
 const OFFERINGS = [
@@ -69,7 +70,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Artist statement',
+      title: 'Artist Statement',
       body: (
           <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-x-12 gap-y-8 items-start">
             {about?.artistStatementImage?.url && (
@@ -102,7 +103,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'What we do',
+      title: 'What We Do',
       body: (
         // the offerings on the left, what we are and what we use on the right (stacked on phones and tablets)
         <div className="grid grid-cols-1 items-center gap-x-12 gap-y-12 lg:grid-cols-[3fr_2fr]">
@@ -114,7 +115,7 @@ export default async function AboutPage() {
           </p>
           {/* solid tags, so the spores drifting behind the page don't run through the words */}
           <ul className="mt-6 flex max-w-2xl flex-wrap gap-2 font-mono text-xs tracking-wide">
-            {TOOLS.map((tool) => (
+            {(about?.skills?.length ? about.skills : TOOLS).map((tool) => (
               <li
                 key={tool}
                 className="bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] px-3 py-1.5 text-foreground"
@@ -128,7 +129,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Exhibitions & events',
+      title: 'Exhibitions & Events',
       body: (
           <div className="space-y-4 font-mono text-sm tracking-wide">
             {about?.exhibitions && about.exhibitions.length > 0 ? (
@@ -162,7 +163,7 @@ export default async function AboutPage() {
     },
     {
       // the two of us side by side: photo, name, role and portfolio. The photo is a link too
-      title: 'The network',
+      title: 'The Network',
       body: (
         <div className="flex flex-col gap-10">
           <p className="font-mono text-sm uppercase tracking-widest opacity-60">Nodes in the ecosystem.</p>
@@ -215,7 +216,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Leave a note',
+      title: 'Leave a Note',
       body: <DrawingPad />,
     },
   ]

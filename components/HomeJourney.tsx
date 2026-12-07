@@ -158,7 +158,8 @@ export default function HomeJourney() {
     }
   }, [timeline])
 
-  const definition = 'max-w-md text-sm md:text-base leading-relaxed'
+  // on a phone held sideways (a short screen) the words get smaller, so they clear the phrases
+  const definition = 'max-w-md text-sm md:text-base leading-relaxed [@media(max-height:500px)]:max-w-xs [@media(max-height:500px)]:text-xs'
   const layer = 'pointer-events-none absolute inset-0 flex p-6 pb-12 md:p-16 opacity-0 will-change-transform'
 
   return (
@@ -253,11 +254,12 @@ export default function HomeJourney() {
           className="pointer-events-none absolute inset-0 flex items-center justify-center mix-blend-difference opacity-0"
         >
           <p className="sr-only">Let us bend your perception</p>
-          <div className="w-full h-[75vh]">
+          {/* on a short screen, smaller and higher, clear of the words in the corners */}
+          <div className="w-full h-[75vh] [@media(max-height:500px)]:h-[52vh] [@media(max-height:500px)]:-translate-y-[16vh]">
             <ASCIIText
               text={PHRASES[phrase]}
-              // finer characters on narrower screens, where the width squeezes the words
-              asciiFontSize={typeof window === 'undefined' ? 12 : Math.round(Math.min(12, Math.max(5, window.innerWidth / 110)))}
+              // finer characters on narrower screens, kept up to date as the screen changes size
+              asciiFontSize="fit"
               textFontSize={200}
               textColor="#ffffff"
               planeBaseHeight={14}
