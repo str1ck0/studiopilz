@@ -241,10 +241,18 @@ export default function ForestExperience({
           key={i}
           aria-hidden
           className="walk-stop pointer-events-none absolute inset-x-0 h-px"
-          style={{ top: `${p * (WALK_SCREENS - 1) * 100}svh` }}
+          // the distance the walk scrolls is the section less the stage
+          style={{ top: `calc(${p} * (${WALK_SCREENS * 100}svh - 100lvh))` }}
         />
       ))}
-      <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
+      {/* the full height of the screen, so the scene still fills it once Safari's bars shrink
+          away (a shorter stage left the page showing beneath, like a second footer). What
+          sits at the bottom rises by --bar, the height the bars take while they're showing */}
+      <div
+        ref={stageRef}
+        className="sticky top-0 h-[100lvh] overflow-hidden"
+        style={{ ['--bar' as string]: 'max(0px, calc(100lvh - 100dvh))' }}
+      >
         {loaded && <ForestScene
           projects={projects}
           walkRef={walkRef}
@@ -256,7 +264,7 @@ export default function ForestExperience({
 
         {/* the end of the walk: the studio */}
         <div
-          className={`pointer-events-none absolute inset-x-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] flex justify-center transition-all duration-700 [@media(max-height:500px)]:bottom-[calc(1rem+env(safe-area-inset-bottom))] ${
+          className={`pointer-events-none absolute inset-x-4 bottom-[calc(var(--bar)+4.25rem+env(safe-area-inset-bottom))] flex justify-center transition-all duration-700 [@media(max-height:500px)]:bottom-[calc(var(--bar)+1rem+env(safe-area-inset-bottom))] ${
             atEnd ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
           }`}
           aria-hidden={!atEnd}
@@ -325,7 +333,7 @@ export default function ForestExperience({
 
         {/* the project you're walking up to, like a caption */}
         <div
-          className={`pointer-events-none absolute inset-x-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] flex justify-center transition-all duration-500 [@media(max-height:500px)]:bottom-[calc(1rem+env(safe-area-inset-bottom))] ${
+          className={`pointer-events-none absolute inset-x-4 bottom-[calc(var(--bar)+4.25rem+env(safe-area-inset-bottom))] flex justify-center transition-all duration-500 [@media(max-height:500px)]:bottom-[calc(var(--bar)+1rem+env(safe-area-inset-bottom))] ${
             project ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
           }`}
           aria-live="polite"
@@ -358,7 +366,7 @@ export default function ForestExperience({
         </div>
 
         {/* sound, and the plain list */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex justify-between md:inset-x-12">
+        <div className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--bar)+1rem+env(safe-area-inset-bottom))] flex justify-between md:inset-x-12">
           <button type="button" onClick={toggleSound} aria-pressed={sound} className={button}>
             <span aria-hidden className="flex h-3 items-end gap-[2px]">
               {[0.5, 1, 0.7].map((h, k) => (

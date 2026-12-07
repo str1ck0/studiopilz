@@ -110,3 +110,10 @@ html[data-hero="off"] .home-sound {
     scroll-snap-stop: always;
   }
 }
+
+/* in the walk the page is the dark earth: Safari tints the strips around its bars to match,
+   instead of the beige of the rest of the site showing as a band above and below the scene */
+html[data-walk='on'],
+html[data-walk='on'] body {
+  background: #120a07;
+}
