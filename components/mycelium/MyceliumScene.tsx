@@ -17,6 +17,8 @@ import {
   type SharedState,
 } from './shared'
 import { A_LEN, closingAt, doorAt, type Timeline } from './timeline'
+import { HomeAudio } from './homeAudio'
+import { useMakesSound, useSoundOn } from '@/lib/sound'
 
 // ---------------------------------------------------------------- shaders
 
@@ -436,6 +438,20 @@ export default function MyceliumScene({
   const [small] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
 
   const shared = useRef<SharedState>(createSharedState())
+  // the home page's sound (see homeAudio): the mushroom plays it
+  const [sound] = useState(() => new HomeAudio())
+  const soundOn = useSoundOn()
+  useMakesSound()
+  useEffect(() => {
+    const s = shared.current
+    s.sound = sound
+    return () => {
+      s.sound = null
+      sound.dispose()
+    }
+  }, [sound])
+  // heard only while the journey is on screen (below it, the walk has its own sound)
+  useEffect(() => sound.setAmbient(soundOn && visible), [sound, soundOn, visible])
 
   const network = useMemo(
     () => generateNetwork({ maxSegments: small ? 5000 : 9000, maxFruits: 0, origin: [0, 0, 0] }),
@@ -460,7 +476,9 @@ export default function MyceliumScene({
       s.lastPointerMove = performance.now()
     }
     // click / tap: the mushroom squashes and a pulse runs down the threads
-    const onClick = () => {
+    const onClick = (e?: MouseEvent) => {
+      // a tap on the scene (not on a link or the menu) rings the glass
+      if (!e || (e.target as Element | null)?.tagName === 'CANVAS') s.sound?.chime()
       s.kickSquash -= 3.2
       s.kickX += (Math.random() - 0.5) * 3
       s.burstAt = performance.now()
@@ -469,6 +487,10 @@ export default function MyceliumScene({
     // letting go of the cap: it snaps back and wobbles
     const onRelease = () => {
       if (!s.dragging) return
+      // pulled and let go: it twangs; barely moved: it's a tap, and the click rings it
+      const pulled = Math.hypot(s.pointer.x - s.dragStartX, s.pointer.y - s.dragStartY) > 0.04
+      if (pulled) s.sound?.release(Math.hypot(s.bendX, s.bendZ), s.stretch - 1)
+      else s.sound?.letGo()
       s.dragging = false
       document.body.style.cursor = ''
     }
@@ -512,7 +534,9 @@ export default function MyceliumScene({
     <div ref={containerRef} className="absolute inset-0">
       <Canvas
         frameloop={visible ? 'always' : 'never'}
-        dpr={[1, 2]}
+        // phones are 3x screens with small GPUs, and the glass re-renders the scene behind it
+        // every frame: 1.5x looks as sharp at arm's length for well under half the pixels
+        dpr={[1, small ? 1.5 : 2]}
         gl={{ antialias: true, alpha: true }}
         camera={{ position: KEYS[0].pos.toArray(), fov: 40, near: 0.1, far: 100 }}
         style={{ background: 'transparent' }}

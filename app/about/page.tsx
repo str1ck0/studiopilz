@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { tidy } from '@/lib/text'
 import { getAboutData, getGuestbookEntries } from '@/sanity/lib/api'
 import { urlForImage } from '@/sanity/lib/image'
 import { PortableText } from '@portabletext/react'
@@ -14,7 +15,7 @@ export default async function AboutPage() {
   const about = await getAboutData()
   const guestbookEntries = await getGuestbookEntries()
 
-  const title = about?.title || 'About Studio Pilz'
+  const title = tidy(about?.title) || 'About Studio Pilz'
   const email = about?.contactEmail || 'hello@studiopilz.com'
 
   const components = {
@@ -65,7 +66,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Artist Statement',
+      title: 'Artist statement',
       body: (
           <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-x-12 gap-y-8 items-start">
             {about?.artistStatementImage?.url && (
@@ -98,7 +99,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Exhibitions & Events',
+      title: 'Exhibitions & events',
       body: (
           <div className="space-y-4 font-mono text-sm tracking-wide">
             {about?.exhibitions && about.exhibitions.length > 0 ? (
@@ -134,7 +135,7 @@ export default async function AboutPage() {
       // a row each, mirrored: the photo on one side, the words beside it, and the whole
       // row slides in from the photo's side with the scroll.
       // on a phone the name sits beside the photo and the bio runs underneath
-      title: 'The Network',
+      title: 'The network',
       body: (
         <div className="flex flex-col gap-10">
           <p className="font-mono text-sm uppercase tracking-widest opacity-60">Nodes in the ecosystem.</p>
@@ -171,7 +172,7 @@ export default async function AboutPage() {
                           rel="noopener noreferrer"
                           className="mt-1 inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest underline-offset-4 opacity-70 transition-opacity hover:underline hover:opacity-100 focus-visible:underline focus-visible:opacity-100"
                         >
-                          portfolio ↗
+                          Portfolio ↗
                         </a>
                       )}
                     </div>
@@ -189,7 +190,7 @@ export default async function AboutPage() {
       ),
     },
     {
-      title: 'Leave a Note',
+      title: 'Leave a note',
       body: <DrawingPad />,
     },
   ]
@@ -201,7 +202,7 @@ export default async function AboutPage() {
       <section className="relative flex items-end lg:min-h-[70svh]">
         <div className="relative mx-auto flex w-full max-w-5xl flex-col justify-between gap-8 border-b border-black/10 px-4 pb-12 pt-32 sm:px-6 md:flex-row md:items-end dark:border-white/10">
           <div>
-            <h1 className="block font-semibold lowercase leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>
+            <h1 className="block font-semibold leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>
               {title}
             </h1>
           </div>

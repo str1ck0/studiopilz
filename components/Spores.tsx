@@ -708,14 +708,21 @@ export default function Spores() {
     }
 
     let resizeTimer = 0
+    // phones: 1.5x is plenty for soft dots, and far fewer pixels to clear and fill every frame
+    const maxDpr = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2
     const resize = () => {
       W = window.innerWidth
       H = window.innerHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
+      // held at the height it was drawn for, so it never stretches the spores into ovals
+      canvas.style.height = `${H}px`
     }
     const onResize = () => {
+      // a phone's address bar sliding in or out while scrolling only nudges the height:
+      // reallocating the canvas then would wipe it and stall the scroll, so leave it be
+      if (window.innerWidth === W && Math.abs(window.innerHeight - H) < 130) return
       resize()
       window.clearTimeout(resizeTimer)
       resizeTimer = window.setTimeout(() => retarget(true), 120)

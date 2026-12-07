@@ -63,8 +63,10 @@ class AsciiFilter {
   renderer: THREE.WebGLRenderer;
   domElement: HTMLDivElement;
   pre: HTMLPreElement;
-  canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D;
+  // one byte per channel per character, read straight back from WebGL
+  pixels: Uint8Array = new Uint8Array(0);
+  text = '';
+  filterValue = '';
   deg: number;
   invert: boolean;
   fontSize: number;
@@ -89,18 +91,11 @@ class AsciiFilter {
     this.pre = document.createElement('pre');
     this.domElement.appendChild(this.pre);
     
-    this.canvas = document.createElement('canvas');
-    // read back every frame: telling the browser keeps the pixels on the CPU side
-    this.context = this.canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-    this.domElement.appendChild(this.canvas);
-    
     this.deg = 0;
     this.invert = invert ?? true;
     this.fontSize = fontSize ?? 12;
     this.fontFamily = fontFamily ?? "Courier New, monospace";
     this.charset = charset ?? " .';:!+*($W&@#";
-    
-    this.context.imageSmoothingEnabled = true;
     
     this.onMouseMove = this.onMouseMove.bind(this);
     document.addEventListener('mousemove', this.onMouseMove);
@@ -109,7 +104,6 @@ class AsciiFilter {
   setSize(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.renderer.setSize(width, height);
     this.reset();
     
     this.center = { x: width / 2, y: height / 2 };
@@ -121,15 +115,21 @@ class AsciiFilter {
   }
   
   reset() {
-    this.context.font = `${this.fontSize}px ${this.fontFamily}`;
-    const charWidth = this.context.measureText('A').width;
+    // as many characters as really fit across: measured in the font itself (a guess at its
+    // width made each row a little too long, so wide words ran off the screen's edges)
+    const probe = document.createElement('canvas').getContext('2d');
+    let advance = this.fontSize * 0.6;
+    if (probe) {
+      probe.font = `${this.fontSize}px ${this.fontFamily}`;
+      advance = probe.measureText('M').width || advance;
+    }
+    this.cols = Math.max(1, Math.floor(this.width / advance));
+    this.rows = Math.max(1, Math.floor(this.height / this.fontSize));
     
-    this.cols = Math.floor(this.width / (this.fontSize * 0.55)); // 0.55 is roughly the font aspect ratio
-    this.rows = Math.floor(this.height / this.fontSize);
-    
-    // Ensure canvas matches the cols/rows exactly so we get a 1:1 mapping of WebGL pixel -> Ascii Char
-    this.canvas.width = this.cols;
-    this.canvas.height = this.rows;
+    // WebGL draws exactly one pixel per character: the scene is only ever seen as this grid,
+    // so drawing it any larger is wasted work (and a phone's screen is 3x)
+    this.renderer.setSize(this.cols, this.rows, false);
+    this.pixels = new Uint8Array(this.cols * this.rows * 4);
     this.pre.style.fontFamily = this.fontFamily;
     this.pre.style.fontSize = `${this.fontSize}px`;
     this.pre.style.margin = '0';
@@ -155,52 +155,56 @@ class AsciiFilter {
     this.pre.style.whiteSpace = 'pre'; // CRITICAL: Preserve spaces exactly as rendered
     this.pre.style.letterSpacing = '0px';
     this.pre.style.pointerEvents = 'none'; // pass clicks through to video
-    
-    // Hide the internal 2D canvas from DOM view:
-    this.canvas.style.display = 'none';
   }
   
   render(scene: THREE.Scene, camera: THREE.Camera) {
     this.renderer.render(scene, camera);
-    
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    this.context.clearRect(0, 0, w, h);
-    this.context.drawImage(this.renderer.domElement, 0, 0, w, h);
-    
-    this.asciiify(this.context, w, h);
+    // read back in the same task as the draw, so no preserved drawing buffer is needed
+    const gl = this.renderer.getContext();
+    const w = this.cols;
+    const h = this.rows;
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, this.pixels);
+    this.asciiify(this.pixels, w, h);
     this.hue();
   }
   
-  asciiify(ctx: CanvasRenderingContext2D, w: number, h: number) {
-    if (ctx && w && h) {
-      const imgData = ctx.getImageData(0, 0, w, h).data;
-      let str = "";
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = (x + y * w) * 4;
-          const [r, g, b, a] = [imgData[i], imgData[i + 1], imgData[i + 2], imgData[i + 3]];
-          
-          if (a === 0) {
-            str += " ";
-            continue;
-          }
-          
-          const gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-          let idx = Math.floor((1 - gray) * (this.charset.length - 1));
-          if (this.invert) idx = this.charset.length - idx - 1;
-          str += this.charset[idx];
+  asciiify(px: Uint8Array, w: number, h: number) {
+    const last = this.charset.length - 1;
+    let str = "";
+    // WebGL's rows run bottom to top
+    for (let y = h - 1; y >= 0; y--) {
+      for (let x = 0; x < w; x++) {
+        const i = (x + y * w) * 4;
+        const a = px[i + 3];
+        if (a === 0) {
+          str += " ";
+          continue;
         }
-        str += "\n";
+        // the colours come back multiplied by their alpha: undo that, as a 2D canvas would
+        const gray = Math.min((0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / a, 1);
+        let idx = Math.floor((1 - gray) * last);
+        if (this.invert) idx = last - idx;
+        str += this.charset[idx];
       }
-      this.pre.innerHTML = str;
+      str += "\n";
+    }
+    // only touch the page when the picture actually changed
+    if (str !== this.text) {
+      this.text = str;
+      this.pre.textContent = str;
     }
   }
   
   hue() {
     const deg = (Math.atan2(this.mouse.y - this.center.y, this.mouse.x - this.center.x) * 180) / Math.PI;
     this.deg += (deg - this.deg) * 0.075;
-    this.pre.style.filter = `hue-rotate(${this.deg.toFixed(2)}deg)`;
+    // a filter costs a whole extra pass over the text, so skip it while it would do nothing
+    // (always, on touch screens, where there's no cursor to follow)
+    const value = Math.abs(this.deg) < 0.5 ? '' : `hue-rotate(${this.deg.toFixed(1)}deg)`;
+    if (value !== this.filterValue) {
+      this.filterValue = value;
+      this.pre.style.filter = value;
+    }
   }
   
   dispose() {
@@ -324,6 +328,9 @@ class CanvAscii {
   // only drawn while on screen and not faded out
   onScreen = true;
   observer?: IntersectionObserver;
+  // touch screens draw the characters at 30 frames a second: it reads the same, at half the cost
+  frameGap = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? 1000 / 30 - 2 : 0;
+  lastDraw = 0;
 
   constructor({ text, asciiFontSize, textFontSize, textColor, planeBaseHeight, containerElem, width, height, enableWaves }: any) {
     this.textString = text;
@@ -350,7 +357,7 @@ class CanvAscii {
     this.renderer = new THREE.WebGLRenderer({ 
       antialias: false, 
       alpha: true,
-      preserveDrawingBuffer: true // CRITICAL: allows canvas.drawImage readback
+      powerPreference: 'low-power'
     });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(this.width, this.height);
@@ -395,7 +402,8 @@ class CanvAscii {
       // Fix WebGL texture bounds overflow by recreating the texture entirely on size change
       if (this.texture) this.texture.dispose();
       this.texture = new THREE.CanvasTexture(this.textCanvas.texture);
-      this.texture.minFilter = THREE.NearestFilter;
+      // shrunk to a few pixels per letter: mipmaps average it out instead of flickering
+      this.texture.minFilter = THREE.LinearMipmapLinearFilter;
       
       if (this.material) {
         this.material.uniforms.uTexture.value = this.texture;
@@ -432,7 +440,8 @@ class CanvAscii {
     this.textCanvas.render();
     
     this.texture = new THREE.CanvasTexture(this.textCanvas.texture);
-    this.texture.minFilter = THREE.NearestFilter;
+    // shrunk to a few pixels per letter: mipmaps average it out instead of flickering
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
     
     const textAspect = this.textCanvas.getWidth() / this.textCanvas.getHeight();
     const vHeight = 2 * Math.tan((45 / 2) * Math.PI / 180) * 30;
@@ -490,11 +499,13 @@ class CanvAscii {
       this.onScreen = entry.isIntersecting;
     });
     this.observer.observe(this.container);
-    const frame = () => {
+    const frame = (now = performance.now()) => {
       this.animationFrameId = requestAnimationFrame(frame);
       if (!this.onScreen) return;
+      if (now - this.lastDraw < this.frameGap) return;
       // faded out or hidden (by the home journey): nothing to see, so nothing to draw
       if (this.container.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return;
+      this.lastDraw = now;
       this.render();
     };
     frame();
@@ -600,24 +611,28 @@ export default function ASCIIText({
       enableWaves
     });
     
-    const handleResize = () => {
-      if (!containerRef.current) return;
-      const { width, height } = containerRef.current.getBoundingClientRect();
-      if (instanceRef.current) {
-         instanceRef.current.setSize(width || window.innerWidth, height || window.innerHeight);
-      }
-    };
+    // follows the container itself, not the window: on a phone the window resizes every
+    // time the address bar slides in or out, and this box doesn't
+    let lastW = width;
+    let lastH = height;
+    const resizer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height || (width === lastW && height === lastH)) return;
+      lastW = width;
+      lastH = height;
+      instanceRef.current?.setSize(width, height);
+    });
+    resizer.observe(container);
     
     const handleMouseMove = (e: MouseEvent) => {
       if (instanceRef.current) instanceRef.current.onMouseMove(e);
     };
     
     // Fix: passive listeners are better for performance
-    window.addEventListener('resize', handleResize, { passive: true });
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     
     return () => {
-      window.removeEventListener('resize', handleResize);
+      resizer.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       if (instanceRef.current) {
         instanceRef.current.dispose();

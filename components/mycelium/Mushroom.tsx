@@ -190,6 +190,7 @@ export default function Mushroom({
     // scroll reaction: it stretches up and shivers while the network is unravelling
     const rate = Math.max(sh.growth - sp.lastGrowth, 0) / dt
     sp.lastGrowth = sh.growth
+    const growthRate = rate
     sp.excite = THREE.MathUtils.damp(sp.excite, Math.min(rate * 2.5, 1), 5, dt)
 
     // left alone on the landing, it gets restless: a hop, a puff of spores, a flash
@@ -282,6 +283,19 @@ export default function Mushroom({
     position.needsUpdate = true
     m.geometry.computeVertexNormals()
 
+    // ---- sound: the glass sings while held; with sound on, the network is heard too
+    sh.sound?.frame({
+      u,
+      dt,
+      growth: growthRate,
+      spin: sp.omega,
+      dragging: sh.dragging,
+      bend: Math.hypot(sp.x, sp.z),
+      stretch: sp.s,
+      door: sh.door,
+      hop,
+    })
+
     // ---- light inside the cap: warms as the cursor comes close, flares on a click
     const burstAge = (performance.now() - sh.burstAt) / 1000
     if (glow.current) {
@@ -359,6 +373,8 @@ export default function Mushroom({
     const y = -(e.nativeEvent.clientY / window.innerHeight) * 2 + 1
     shared.current.pointer.set(x, y)
     Object.assign(shared.current, { dragging: true, dragStartX: x, dragStartY: y })
+    // inside the touch, as browsers require
+    shared.current.sound?.grab()
     document.body.style.cursor = 'grabbing'
   }
   const onPointerOver = () => {

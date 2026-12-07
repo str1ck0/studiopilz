@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { HomeAudio } from './homeAudio'
 
 /** how far idle cursor play can unravel the network before scrolling takes over */
 export const MAX_INTERACT_GROWTH = 0.2
@@ -37,6 +38,8 @@ export interface SharedState {
   /** 0→1 as the mushroom pops up on arrival */
   pop: number
   reducedMotion: boolean
+  /** the page's sound, played by the mushroom */
+  sound: HomeAudio | null
 }
 
 export function createSharedState(): SharedState {
@@ -62,6 +65,7 @@ export function createSharedState(): SharedState {
     pop: 0,
     door: 0,
     reducedMotion: false,
+    sound: null,
   }
 }
 

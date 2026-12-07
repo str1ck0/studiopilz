@@ -12,7 +12,7 @@ export async function getHomepageData(): Promise<Homepage> {
 
 export async function getProjects(): Promise<Project[]> {
   return client.fetch(`
-    *[_type == "project"] | order(projectDate desc, year desc) {
+    *[_type == "project"] | order(coalesce(projectDate, _createdAt) asc) {
       _id,
       title,
       "slug": slug.current,
@@ -23,6 +23,22 @@ export async function getProjects(): Promise<Project[]> {
       "mainAspect": mainImage.asset->metadata.dimensions.aspectRatio,
       "coverVideo": gallery[_type == "video"][0]{ "url": asset->url, previewPosition },
       featured
+    }
+  `)
+}
+
+/** the projects for the forest: as above, with a few gallery pictures for the projector */
+export async function getForestProjects(): Promise<Project[]> {
+  return client.fetch(`
+    *[_type == "project"] | order(coalesce(projectDate, _createdAt) asc) {
+      _id,
+      title,
+      "slug": slug.current,
+      category,
+      year,
+      mainImage,
+      "coverVideo": gallery[_type == "video"][0]{ "url": asset->url },
+      "slides": gallery[_type == "image"][0...5]
     }
   `)
 }

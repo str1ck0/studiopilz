@@ -45,10 +45,10 @@ function ZoomChapter({ chapter, index, first }: { chapter: Chapter; index: numbe
         <h2
           id={`chapter-${index}`}
           aria-label={chapter.title}
-          className="break-words font-semibold lowercase leading-[0.9] tracking-[-0.05em]"
+          className="break-words font-semibold leading-[0.9] tracking-[-0.05em]"
           style={{ fontSize: 'clamp(2.5rem, 6vw, 5.5rem)' }}
         >
-          <SymbolTitle text={chapter.title.toLowerCase()} />
+          <SymbolTitle text={chapter.title} />
         </h2>
       </div>
       {chapter.body}
@@ -104,17 +104,37 @@ function SymbolTitle({ text }: { text: string }) {
     fit()
     window.addEventListener('resize', fit)
 
+    // the intro waits until the title is actually on screen, then runs on frames that were
+    // really drawn: a phone still busy loading the page (or closing the menu over it) would
+    // otherwise run out a clock unseen and show the finished title straight away
     let raf = 0
+    let io: IntersectionObserver | undefined
     if (!reduce && intro.current < 1) {
-      const start = performance.now() + 350
+      render(scrollYProgress.get())
+      let last = 0
+      let waited = 0
       const tick = (now: number) => {
-        intro.current = Math.min(Math.max((now - start) / 1100, 0), 1)
+        // a long gap between frames means the page was busy: count it as one frame
+        const dt = last ? Math.min(now - last, 34) : 0
+        last = now
+        if (waited < 450) waited += dt
+        else intro.current = Math.min(intro.current + dt / 1400, 1)
         render(scrollYProgress.get())
         if (intro.current < 1) raf = requestAnimationFrame(tick)
       }
-      raf = requestAnimationFrame(tick)
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return
+          io?.disconnect()
+          // after the page has faded in and any menu has closed
+          raf = requestAnimationFrame(tick)
+        },
+        { threshold: 0.6 }
+      )
+      io.observe(root)
     }
     return () => {
+      io?.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', fit)
     }

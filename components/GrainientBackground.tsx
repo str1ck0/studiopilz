@@ -52,6 +52,12 @@ export default function GrainientBackground() {
         }
       }
       ctx.putImageData(image, 0, 0)
+
+      // the colour where the screen's top and bottom edges cut through it (the same at both)
+      const top = -canvas.getBoundingClientRect().top
+      const atEdge = Math.min(Math.abs(top - h / 2) / reach, 1)
+      const mix = (i: number) => Math.round(middle[i] + (edge[i] - middle[i]) * atEdge)
+      document.documentElement.style.setProperty('--page-edge', `rgb(${mix(0)}, ${mix(1)}, ${mix(2)})`)
     }
     const onResize = () => {
       // a phone's address bar sliding away only stretches it a little: not worth repainting
@@ -64,6 +70,7 @@ export default function GrainientBackground() {
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', onResize)
+      document.documentElement.style.removeProperty('--page-edge')
     }
   }, [resolvedTheme])
 
