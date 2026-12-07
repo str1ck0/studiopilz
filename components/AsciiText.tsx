@@ -57,6 +57,12 @@ Math.map = function (n: number, start: number, stop: number, start2: number, sto
   return ((n - start) / (stop - start)) * (stop2 - start2) + start2;
 };
 
+// how far the art tilts toward the cursor (radians), and how much of its box it fills: the
+// margin leaves room for the near edge, which grows as it tips toward you
+const TILT = 0.35;
+// the size the characters are really drawn at, above any minimum font size, before shrinking
+const DRAW_SIZE = 24;
+const FILL = 0.78;
 const PX_RATIO = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
 
 class AsciiFilter {
@@ -115,7 +121,7 @@ class AsciiFilter {
   /** the size of one character as the page draws it, in the same pixels as width and height */
   measureCell() {
     const probe = document.createElement('span');
-    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;line-height:1em;letter-spacing:0;font-size:${this.fontSize}px;font-family:${this.fontFamily};-webkit-text-size-adjust:none;text-size-adjust:none`;
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;line-height:1em;letter-spacing:0;font-size:${DRAW_SIZE}px;font-family:${this.fontFamily};-webkit-text-size-adjust:none;text-size-adjust:none`;
     probe.textContent = 'M'.repeat(50);
     // on the page itself, so it's measured even before the art is attached
     document.body.appendChild(probe);
@@ -126,8 +132,8 @@ class AsciiFilter {
     const advance = box.width / 50;
     const line = drawn > 0 ? drawn : box.height;
     return {
-      advance: advance > 0 ? advance : this.fontSize * 0.6,
-      line: line > 0 ? line : this.fontSize,
+      advance: advance > 0 ? advance : DRAW_SIZE * 0.6,
+      line: line > 0 ? line : DRAW_SIZE,
     };
   }
 
@@ -140,9 +146,13 @@ class AsciiFilter {
     // at the width made rows run off the edges, and a phone may draw small text bigger than
     // asked (Safari's text enlarging, a minimum font size), which left a handful of huge
     // characters showing only the middle of each word
+    // The characters are drawn at a normal size and the whole block is shrunk to the size
+    // asked for: a phone's or browser's minimum font size would otherwise blow tiny text up
+    // into a few huge, unreadable characters. Shrinking is untouched by that minimum
     const { advance, line } = this.measureCell();
-    this.cols = Math.max(1, Math.floor(this.width / advance));
-    this.rows = Math.max(1, Math.floor(this.height / line));
+    const shrink = this.fontSize / DRAW_SIZE;
+    this.cols = Math.max(1, Math.floor(this.width / (advance * shrink)));
+    this.rows = Math.max(1, Math.floor(this.height / (line * shrink)));
     this.lineHeight = line;
     
     // WebGL draws exactly one pixel per character: the scene is only ever seen as this grid,
@@ -150,7 +160,9 @@ class AsciiFilter {
     this.renderer.setSize(this.cols, this.rows, false);
     this.pixels = new Uint8Array(this.cols * this.rows * 4);
     this.pre.style.fontFamily = this.fontFamily;
-    this.pre.style.fontSize = `${this.fontSize}px`;
+    this.pre.style.fontSize = `${DRAW_SIZE}px`;
+    this.pre.style.transformOrigin = '0 0';
+    this.pre.style.transform = `scale(${shrink})`;
     this.pre.style.margin = '0';
     this.pre.style.padding = '0';
     this.pre.style.lineHeight = `${this.lineHeight}px`;
@@ -166,8 +178,9 @@ class AsciiFilter {
     this.pre.style.mixBlendMode = 'normal';
     
     // Explicit sizing
-    this.pre.style.width = '100%';
-    this.pre.style.height = '100%';
+    // as big as the box once shrunk
+    this.pre.style.width = `${100 / shrink}%`;
+    this.pre.style.height = `${100 / shrink}%`;
     this.pre.style.overflow = 'hidden';
     this.pre.style.display = 'block';
     this.pre.style.textAlign = 'center'; // Center the ASCII art horizontally
@@ -437,7 +450,7 @@ class CanvAscii {
       const vHeight = 2 * Math.tan((45 / 2) * Math.PI / 180) * 30; // ~24.85
       const vWidth = vHeight * (this.width / this.height);
       
-      let planeW = vWidth * 0.9;
+      let planeW = vWidth * FILL;
       let planeH = planeW / textAspect;
       
       if (planeH > vHeight * 0.8) {
@@ -469,7 +482,7 @@ class CanvAscii {
     const vHeight = 2 * Math.tan((45 / 2) * Math.PI / 180) * 30;
     const vWidth = vHeight * (this.width / this.height);
     
-    let planeW = vWidth * 0.9;
+    let planeW = vWidth * FILL;
     let planeH = planeW / textAspect;
     if (planeH > vHeight * 0.8) {
        planeH = vHeight * 0.8;
@@ -543,8 +556,9 @@ class CanvAscii {
   }
   
   updateRotation() {
-    const x = Math.map(this.mouse.y, 0, this.height, 0.5, -0.5);
-    const y = Math.map(this.mouse.x, 0, this.width, -0.5, 0.5);
+    // a gentle tilt: tipped further, the near edge swung out past the box and was cut off
+    const x = Math.map(this.mouse.y, 0, this.height, TILT, -TILT);
+    const y = Math.map(this.mouse.x, 0, this.width, -TILT, TILT);
     if(this.mesh) {
       this.mesh.rotation.x += (x - this.mesh.rotation.x) * 0.05;
       this.mesh.rotation.y += (y - this.mesh.rotation.y) * 0.05;
