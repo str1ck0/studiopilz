@@ -258,8 +258,8 @@ export default function HomeJourney() {
           <div className="w-full h-[75vh] [@media(max-height:500px)]:h-[52vh] [@media(max-height:500px)]:-translate-y-[16vh]">
             <ASCIIText
               text={PHRASES[phrase]}
-              // finer characters on narrower screens, where the width squeezes the words
-              asciiFontSize={typeof window === 'undefined' ? 12 : Math.round(Math.min(12, Math.max(5, window.innerWidth / 110)))}
+              // finer characters on narrower screens, kept up to date as the screen changes size
+              asciiFontSize="fit"
               textFontSize={200}
               textColor="#ffffff"
               planeBaseHeight={14}
