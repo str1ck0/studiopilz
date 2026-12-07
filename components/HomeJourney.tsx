@@ -120,16 +120,18 @@ export default function HomeJourney() {
 
       // inside the glass its warm light fills the screen; it holds while the space below the
       // ground scrolls in underneath, then clears as you carry on down into it
-      const light = Math.min(Math.max((door - 0.4) / 0.57, 0), 1)
+      const light = Math.min(Math.max((door - 0.35) / 0.55, 0), 1)
       let amount = light * light * (3 - 2 * light)
       let through = 0
       const walk = document.querySelector<HTMLElement>(WALK_SELECTOR)
       if (walk) {
         const vh = window.innerHeight
         const top = walk.getBoundingClientRect().top
+        // (the walk waits hidden right under the last screen of the dive, and shows once
+        // it's in place: from there the light clears as you carry on down)
         through = 1 - top / vh
-        if (top < vh) {
-          const clear = Math.min(Math.max(-top / (vh * 0.8), 0), 1)
+        if (top <= 1) {
+          const clear = Math.min(Math.max(-top / (vh * 0.55), 0), 1)
           amount = 1 - clear * clear * (3 - 2 * clear)
         }
       }

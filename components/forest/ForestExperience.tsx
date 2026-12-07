@@ -33,8 +33,22 @@ export type StudioInfo = { blurb: string; team: { name: string; role?: string }[
 export const WALK_SELECTOR = 'section[data-walk]'
 
 
-export default function ForestExperience({ projects, studio }: { projects: Project[]; studio: StudioInfo }) {
+export default function ForestExperience({
+  projects,
+  studio,
+  afterDive = false,
+}: {
+  projects: Project[]
+  studio: StudioInfo
+  /**
+   * on the home page, under the glass mushroom's light: the walk waits, hidden, in the
+   * screen the dive ends on (no screen of scrolling for it to slide in), and appears where
+   * the light is fullest
+   */
+  afterDive?: boolean
+}) {
   const sectionRef = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const walkRef = useRef(0)
   const [audio] = useState(() => new ForestAudio())
   const [selected, setSelected] = useState<number | null>(null)
@@ -87,6 +101,9 @@ export default function ForestExperience({ projects, studio }: { projects: Proje
         first = false
         setTapped(localStorage.getItem(HINT_KEY) === '1')
       }
+      // after the dive, until its stage is in place, the walk stays hidden behind the light
+      if (stageRef.current && afterDive)
+        stageRef.current.style.visibility = section.getBoundingClientRect().top > 1 ? 'hidden' : ''
       const span = Math.max(section.offsetHeight - window.innerHeight, 1)
       const p = Math.min(Math.max(-section.getBoundingClientRect().top / span, 0), 1)
       walkRef.current = p
@@ -121,7 +138,7 @@ export default function ForestExperience({ projects, studio }: { projects: Proje
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [spots, toTrail])
+  }, [spots, toTrail, afterDive])
 
   useEffect(() => {
     if (!justFound) return
@@ -193,9 +210,15 @@ export default function ForestExperience({ projects, studio }: { projects: Proje
     'pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--background)] px-4 font-mono text-xs tracking-wide text-foreground shadow-sm outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-glow'
 
   return (
-    <section ref={sectionRef} data-walk aria-label="The forest" className="relative" style={{ height: `${WALK_SCREENS * 100}svh` }}>
+    <section
+      ref={sectionRef}
+      data-walk
+      aria-label="The forest"
+      className="relative z-10"
+      style={{ height: `${WALK_SCREENS * 100}svh`, marginTop: afterDive ? '-100svh' : undefined }}
+    >
       <h2 className="sr-only">Our projects, as sculptures under the ground</h2>
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+      <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
         {loaded && <ForestScene
           projects={projects}
           walkRef={walkRef}
@@ -224,6 +247,9 @@ export default function ForestExperience({ projects, studio }: { projects: Proje
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-mono text-xs tracking-wide">
               <Link
                 href="/about"
+                // always on the page (just hidden until the end): fetching the studio page ahead
+                // would cost every visitor its photos
+                prefetch={false}
                 tabIndex={atEnd ? 0 : -1}
                 className="inline-flex min-h-11 items-center outline-none hover:text-glow focus-visible:text-glow"
               >

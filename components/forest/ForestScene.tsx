@@ -1268,17 +1268,6 @@ function SporePrint({
 
 // ---------------------------------------------------------------- the projector
 
-// pictures for the projector, loaded once each
-const pictures = new Map<string, THREE.Texture>()
-function picture(url: string) {
-  let t = pictures.get(url)
-  if (!t) {
-    t = new THREE.TextureLoader().load(url)
-    t.colorSpace = THREE.SRGBColorSpace
-    pictures.set(url, t)
-  }
-  return t
-}
 const aspectOf = (t: THREE.Texture | null) => {
   const img = t?.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number } | undefined
   const w = img?.videoWidth || img?.width
@@ -1339,7 +1328,10 @@ function Projector({
     target: new THREE.Vector3(),
     cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60),
     sound: null as ProjectorSound | null,
-    slides: [] as THREE.Texture[],
+    // the pictures, loaded one ahead as the slideshow goes, and let go of when it moves on
+    // (eight projects' worth held at once would be too much for a phone's memory)
+    slideUrls: [] as string[],
+    slides: [] as (THREE.Texture | undefined)[],
     video: null as HTMLVideoElement | null,
     videoTexture: null as THREE.VideoTexture | null,
   })
@@ -1352,7 +1344,10 @@ function Projector({
     const images = [project.mainImage, ...(project.slides ?? [])].filter(
       (img, k, all) => img?.asset?._ref && all.findIndex((o) => o?.asset?._ref === img.asset._ref) === k
     )
-    st.slides = images.map((img) => picture(urlForImage(img).width(size).height(size).url()))
+    st.slideUrls = images.map((img) => urlForImage(img).width(size).height(size).url())
+    st.slides = []
+    loadSlide(0)
+    loadSlide(1)
     st.slide = 0
     st.slideAt = 0
     const src = project.coverVideo?.url
@@ -1370,8 +1365,19 @@ function Projector({
       st.videoTexture = vt
     }
   }
+  const loadSlide = (k: number) => {
+    const st = state.current
+    const url = st.slideUrls[k]
+    if (!url || st.slides[k]) return
+    const t = new THREE.TextureLoader().load(url)
+    t.colorSpace = THREE.SRGBColorSpace
+    st.slides[k] = t
+  }
   const stop = () => {
     const st = state.current
+    st.slides.forEach((t) => t?.dispose())
+    st.slides = []
+    st.slideUrls = []
     st.sound?.end()
     st.sound = null
     st.video?.pause()
@@ -1450,11 +1456,12 @@ function Projector({
 
     // the slides change now and then; the film plays straight through
     const video = st.video && st.video.readyState >= 2 ? st.videoTexture : null
-    if (!video && st.slides.length > 1 && now - st.since > 1) {
+    if (!video && st.slideUrls.length > 1 && now - st.since > 1) {
       if (!st.slideAt) st.slideAt = now
       if (now - st.slideAt > SLIDE_SECONDS) {
         st.slideAt = now
-        st.slide = (st.slide + 1) % st.slides.length
+        st.slide = (st.slide + 1) % st.slideUrls.length
+        loadSlide((st.slide + 1) % st.slideUrls.length)
         st.blink = 1
         st.sound?.slide()
       }

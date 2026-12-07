@@ -356,9 +356,12 @@ export class ForestAudio extends Synth {
     panner.distanceModel = 'inverse'
     panner.refDistance = 5
     panner.rolloffFactor = 1.2
-    panner.positionX.value = lake.x
-    panner.positionY.value = lake.y
-    panner.positionZ.value = lake.z
+    // (older Safari has only the old setter)
+    if (panner.positionX) {
+      panner.positionX.value = lake.x
+      panner.positionY.value = lake.y
+      panner.positionZ.value = lake.z
+    } else panner.setPosition(lake.x, lake.y, lake.z)
     panner.connect(bus)
     this.water = panner
     this.noiseLoop('bandpass', 900, 0.8, 0.05, panner, nodes)

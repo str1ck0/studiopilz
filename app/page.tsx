@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <main className="min-h-screen">
       <HomeJourney />
-      <ForestExperience projects={all.filter((p) => p.mainImage)} studio={studio} />
+      <ForestExperience projects={all.filter((p) => p.mainImage)} studio={studio} afterDive />
     </main>
   )
 }
