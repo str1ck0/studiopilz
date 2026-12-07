@@ -298,8 +298,10 @@ function Halo({ shared, palette }: { shared: RefObject<SharedState>; palette: Pa
       palette.haloStrength * (1 - Math.min(shared.current.growth * 1.6, 0.85))
   })
   return (
+    // kept close around the mushroom: spread wider, it lit the middle of the screen and the
+    // plain edges read as a frame
     <mesh position={[0, 1.3, -3]} renderOrder={-1}>
-      <planeGeometry args={[11, 11]} />
+      <planeGeometry args={[5.5, 5.5]} />
       <shaderMaterial
         ref={material}
         key={`h-${palette.blending}`}
