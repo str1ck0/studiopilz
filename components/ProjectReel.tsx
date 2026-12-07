@@ -1,5 +1,6 @@
 'use client'
 
+import { categoryLabel } from '@/lib/text'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
@@ -72,13 +73,13 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
   if (!n) {
     return (
       <div className="py-24 text-center">
-        <p className="font-mono text-sm lowercase tracking-wide opacity-50">no projects yet</p>
+        <p className="font-mono text-sm tracking-wide opacity-50">No projects yet</p>
       </div>
     )
   }
 
   const project = shown[current]
-  const meta = [project.category?.replace('-', ' '), project.year].filter(Boolean).join(' · ')
+  const meta = [categoryLabel(project.category), project.year].filter(Boolean).join(' · ')
 
   return (
     <section ref={sectionRef} aria-label="Projects" className="relative" style={{ height: `calc(${n * PER}svh + 100svh)` }}>
@@ -100,15 +101,15 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
         {(
           <Link href={`/work/${project.slug}`} className="group mx-auto mt-4 block w-full max-w-3xl outline-none">
             <h3
-              className="line-clamp-2 break-words font-semibold lowercase tracking-[-0.05em] transition-colors duration-200 group-hover:text-glow group-focus-visible:text-glow"
+              className="line-clamp-2 break-words font-semibold tracking-[-0.05em] transition-colors duration-200 group-hover:text-glow group-focus-visible:text-glow"
               style={{ fontSize: 'clamp(1.75rem, 7vw, 3rem)', lineHeight: 0.95, paddingBottom: '0.12em' }}
             >
               <TunedTitle text={project.title} />
             </h3>
-            <p className="mt-2 flex flex-wrap gap-x-3 font-mono text-xs lowercase tracking-wide opacity-60">
+            <p className="mt-2 flex flex-wrap gap-x-3 font-mono text-xs tracking-wide opacity-60">
               <span>{meta}</span>
               <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 group-focus-visible:translate-x-1">
-                view project →
+                View project →
               </span>
             </p>
           </Link>
@@ -116,9 +117,9 @@ export default function ProjectReel({ projects }: { projects: Project[] }) {
 
         {/* the dial */}
         <div className="relative mx-auto mt-3 w-full max-w-3xl">
-          <div className="mb-1 flex justify-between font-mono text-[0.65rem] lowercase tracking-wide opacity-50">
+          <div className="mb-1 flex justify-between font-mono text-[0.65rem] tracking-wide opacity-50">
             <span>{pad(1)}</span>
-            <span>scroll to tune</span>
+            <span>Scroll to tune</span>
             <span>{pad(n)}</span>
           </div>
           <div className="relative flex h-11 items-stretch">

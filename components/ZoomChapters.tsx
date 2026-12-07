@@ -45,10 +45,10 @@ function ZoomChapter({ chapter, index, first }: { chapter: Chapter; index: numbe
         <h2
           id={`chapter-${index}`}
           aria-label={chapter.title}
-          className="break-words font-semibold lowercase leading-[0.9] tracking-[-0.05em]"
+          className="break-words font-semibold leading-[0.9] tracking-[-0.05em]"
           style={{ fontSize: 'clamp(2.5rem, 6vw, 5.5rem)' }}
         >
-          <SymbolTitle text={chapter.title.toLowerCase()} />
+          <SymbolTitle text={chapter.title} />
         </h2>
       </div>
       {chapter.body}

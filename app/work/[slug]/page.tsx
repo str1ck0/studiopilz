@@ -70,11 +70,11 @@ export default async function ProjectPage({
       <AnimatedSection className="mb-12">
         <Link
           href="/work"
-          className="mb-8 inline-flex min-h-11 items-center font-mono text-sm lowercase tracking-wide opacity-60 underline-offset-4 transition-opacity hover:underline hover:opacity-100"
+          className="mb-8 inline-flex min-h-11 items-center font-mono text-sm tracking-wide opacity-60 underline-offset-4 transition-opacity hover:underline hover:opacity-100"
         >
-          ← back to work
+          ← Back to work
         </Link>
-        <h1 className="mb-6 font-semibold lowercase leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>
+        <h1 className="mb-6 font-semibold leading-[0.9] tracking-[-0.05em] break-words" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)' }}>
           {project.title}
         </h1>
         
@@ -91,7 +91,7 @@ export default async function ProjectPage({
             <div>
               <span className="block opacity-50 mb-1">Link</span>
               <a href={project.link} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                View Live ↗
+                View live ↗
               </a>
             </div>
           )}
