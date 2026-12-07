@@ -12,7 +12,7 @@ export async function getHomepageData(): Promise<Homepage> {
 
 export async function getProjects(): Promise<Project[]> {
   return client.fetch(`
-    *[_type == "project"] | order(coalesce(projectDate, _createdAt) asc) {
+    *[_type == "project"] | order(coalesce(projectDate, _createdAt) desc) {
       _id,
       title,
       "slug": slug.current,
@@ -30,7 +30,7 @@ export async function getProjects(): Promise<Project[]> {
 /** the projects for the forest: as above, with a few gallery pictures for the projector */
 export async function getForestProjects(): Promise<Project[]> {
   return client.fetch(`
-    *[_type == "project"] | order(coalesce(projectDate, _createdAt) asc) {
+    *[_type == "project"] | order(coalesce(projectDate, _createdAt) desc) {
       _id,
       title,
       "slug": slug.current,

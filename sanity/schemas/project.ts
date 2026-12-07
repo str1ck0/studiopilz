@@ -149,7 +149,7 @@ export default defineType({
       name: 'projectDate',
       title: 'Project Date',
       type: 'date',
-      description: 'Optional: month and year of the project. Projects play oldest first, newest last; without a date, a project takes its place by when it was added here.',
+      description: 'Optional: month and year of the project. Projects show newest first; without a date, a project takes its place by when it was added here.',
       options: {
         dateFormat: 'MMMM YYYY',
       },

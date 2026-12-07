@@ -5,11 +5,20 @@ import { getAboutData, getGuestbookEntries } from '@/sanity/lib/api'
 import { urlForImage } from '@/sanity/lib/image'
 import { PortableText } from '@portabletext/react'
 import DrawingPad from '@/components/DrawingPad'
+import PracticeList from '@/components/PracticeList'
 import GuestbookGallery from '@/components/GuestbookGallery'
 import ZoomChapters from '@/components/ZoomChapters'
-import SlideIn from '@/components/SlideIn'
 
 export const revalidate = 60
+
+// the tools we're working with right now: grows as we do
+const TOOLS = ['TouchDesigner', 'Ollama', 'Whisper', 'WebGL', 'Three.js', 'p5.js', 'Web technologies', 'Blender']
+
+const OFFERINGS = [
+  { title: 'Installations', tags: 'interactive, generative, digital, analog' },
+  { title: 'Web development', tags: 'websites, web apps, digital experiences' },
+  { title: 'Design', tags: 'graphic design, visual identity, art direction' },
+]
 
 export default async function AboutPage() {
   const about = await getAboutData()
@@ -24,12 +33,6 @@ export default async function AboutPage() {
     }
   }
 
-
-  const bioComponents = {
-    block: {
-      normal: ({ children }: any) => <p className="mb-3 text-base leading-relaxed text-foreground/80 last:mb-0 md:text-lg">{children}</p>,
-    }
-  }
 
   const cards = [
     {
@@ -99,6 +102,32 @@ export default async function AboutPage() {
       ),
     },
     {
+      title: 'What we do',
+      body: (
+        // the offerings on the left, what we are and what we use on the right (stacked on phones and tablets)
+        <div className="grid grid-cols-1 items-center gap-x-12 gap-y-12 lg:grid-cols-[3fr_2fr]">
+          <PracticeList offerings={OFFERINGS} />
+          <div>
+          <p className="max-w-2xl text-lg leading-relaxed text-foreground md:text-xl">
+            We&rsquo;re creative technologists. We design, code and build, for the browser and for physical
+            space, always exploring new tools to make things that feel alive.
+          </p>
+          {/* solid tags, so the spores drifting behind the page don't run through the words */}
+          <ul className="mt-6 flex max-w-2xl flex-wrap gap-2 font-mono text-xs tracking-wide">
+            {TOOLS.map((tool) => (
+              <li
+                key={tool}
+                className="bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] px-3 py-1.5 text-foreground"
+              >
+                {tool}
+              </li>
+            ))}
+          </ul>
+          </div>
+        </div>
+      ),
+    },
+    {
       title: 'Exhibitions & events',
       body: (
           <div className="space-y-4 font-mono text-sm tracking-wide">
@@ -132,57 +161,53 @@ export default async function AboutPage() {
       ),
     },
     {
-      // a row each, mirrored: the photo on one side, the words beside it, and the whole
-      // row slides in from the photo's side with the scroll.
-      // on a phone the name sits beside the photo and the bio runs underneath
+      // the two of us side by side: photo, name, role and portfolio. The photo is a link too
       title: 'The network',
       body: (
         <div className="flex flex-col gap-10">
           <p className="font-mono text-sm uppercase tracking-widest opacity-60">Nodes in the ecosystem.</p>
-          <div className="flex flex-col gap-16 md:gap-20">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-12">
             {(about?.team ?? []).map((member, i) => {
-              const right = i % 2 === 1
-              const photoCol = right ? 'col-start-2' : 'col-start-1'
-              const textCol = right ? 'col-start-1' : 'col-start-2'
+              // the same slow zoom on hover as the philosophy and artist statement photos
+              const photo = member.image ? (
+                <div className="overflow-hidden rounded">
+                  <img
+                    src={urlForImage(member.image).width(800).height(800).url()}
+                    alt={member.name}
+                    className="aspect-square w-full object-cover transition-transform duration-1000 ease-out hover:scale-105 active:scale-105 motion-reduce:scale-100!"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-square w-full rounded bg-foreground/5" />
+              )
               return (
-                <SlideIn key={`${member.name}-${i}`} from={right ? 'right' : 'left'}>
-                  <article
-                    className={`grid gap-x-5 gap-y-5 md:gap-x-12 ${
-                      right ? 'grid-cols-[3fr_2fr] md:grid-cols-[2fr_1fr]' : 'grid-cols-[2fr_3fr] md:grid-cols-[1fr_2fr]'
-                    }`}
-                  >
-                    <div className={`row-start-1 md:row-span-2 ${photoCol}`}>
-                      {member.image ? (
-                        <img
-                          src={urlForImage(member.image).width(800).height(800).url()}
-                          alt={member.name}
-                          className="aspect-square w-full rounded object-cover"
-                        />
-                      ) : (
-                        <div className="aspect-square w-full rounded bg-foreground/5" />
-                      )}
-                    </div>
-                    <div className={`row-start-1 min-w-0 self-center md:self-end ${textCol}`}>
-                      <h3 className="text-xl font-bold leading-tight break-words md:text-2xl">{member.name}</h3>
-                      <p className="mt-2 font-mono text-xs uppercase tracking-widest opacity-50">{member.role}</p>
-                      {member.link && (
-                        <a
-                          href={member.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest underline-offset-4 opacity-70 transition-opacity hover:underline hover:opacity-100 focus-visible:underline focus-visible:opacity-100"
-                        >
-                          Portfolio ↗
-                        </a>
-                      )}
-                    </div>
-                    {member.bio && (
-                      <div className={`col-span-2 col-start-1 row-start-2 md:col-span-1 ${right ? 'md:col-start-1' : 'md:col-start-2'}`}>
-                        <PortableText value={member.bio as any} components={bioComponents} />
-                      </div>
-                    )}
-                  </article>
-                </SlideIn>
+                <article key={`${member.name}-${i}`} className="min-w-0">
+                  {member.link ? (
+                    <a
+                      href={member.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${member.name}'s portfolio`}
+                      className="block rounded outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                    >
+                      {photo}
+                    </a>
+                  ) : (
+                    photo
+                  )}
+                  <h3 className="mt-4 text-lg font-bold leading-tight break-words md:text-2xl">{member.name}</h3>
+                  <p className="mt-2 font-mono text-xs uppercase tracking-widest opacity-50">{member.role}</p>
+                  {member.link && (
+                    <a
+                      href={member.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest underline-offset-4 opacity-70 transition-opacity hover:underline hover:opacity-100 focus-visible:underline focus-visible:opacity-100"
+                    >
+                      Portfolio ↗
+                    </a>
+                  )}
+                </article>
               )
             })}
           </div>
