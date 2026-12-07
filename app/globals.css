@@ -25,8 +25,15 @@
   --glow: #c4573b;
 }
 
+/* the browser paints the strips under a phone's status bar and address bar in the page's own
+   colour: --page-edge is the background's colour at the screen's edge (set by
+   GrainientBackground), so those strips match it instead of showing as darker bands */
+html,
 body {
-  background: var(--background);
+  background: var(--page-edge, var(--background));
+}
+
+body {
   color: var(--foreground);
 }
 
