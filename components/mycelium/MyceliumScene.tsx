@@ -512,7 +512,9 @@ export default function MyceliumScene({
     <div ref={containerRef} className="absolute inset-0">
       <Canvas
         frameloop={visible ? 'always' : 'never'}
-        dpr={[1, 2]}
+        // phones are 3x screens with small GPUs, and the glass re-renders the scene behind it
+        // every frame: 1.5x looks as sharp at arm's length for well under half the pixels
+        dpr={[1, small ? 1.5 : 2]}
         gl={{ antialias: true, alpha: true }}
         camera={{ position: KEYS[0].pos.toArray(), fov: 40, near: 0.1, far: 100 }}
         style={{ background: 'transparent' }}

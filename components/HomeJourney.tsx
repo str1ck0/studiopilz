@@ -36,6 +36,7 @@ export default function HomeJourney() {
   const timeline = TIMELINE
 
   const sectionRef = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   // scroll position in viewport heights — drives the whole scene
   const journeyRef = useRef(0)
   const hintRef = useRef<HTMLDivElement>(null)
@@ -60,7 +61,10 @@ export default function HomeJourney() {
       const el = sectionRef.current
       if (!el) return
       const rect = el.getBoundingClientRect()
-      let u = Math.min(Math.max(-rect.top / window.innerHeight, 0), timeline.total)
+      // measured against the sticky stage, whose height stays put while a phone's address bar
+      // slides in and out (the window's height doesn't, which made the scene jump mid-scroll)
+      const vh = stageRef.current?.clientHeight || window.innerHeight
+      let u = Math.min(Math.max(-rect.top / vh, 0), timeline.total)
       // dev only: ?u=3.2 freezes the journey at a point, handy for screenshots
       if (process.env.NODE_ENV === 'development') {
         const forced = new URLSearchParams(window.location.search).get('u')
@@ -88,7 +92,8 @@ export default function HomeJourney() {
         if (!el) continue
         const shift = away * away * 30 * side
         el.style.opacity = String(1 - away)
-        el.style.filter = away > 0 ? `blur(${away * 5}px)` : ''
+        // a blur over a blended layer is costly on a phone, and barely shows on a small screen
+        el.style.filter = wide && away > 0 ? `blur(${away * 5}px)` : ''
         el.style.transform = wide ? `translateX(${shift}vw)` : `translateY(${shift}vh)`
         el.style.visibility = away >= 1 ? 'hidden' : 'visible'
       }
@@ -133,7 +138,8 @@ export default function HomeJourney() {
     const onMenuClosed = () => {
       if (doorAt(timeline, journeyRef.current) < 0.9 || !sectionRef.current) return
       const top = sectionRef.current.getBoundingClientRect().top + window.scrollY
-      window.scrollTo({ top: top + (timeline.endStart + T) * window.innerHeight, behavior: 'smooth' })
+      const vh = stageRef.current?.clientHeight || window.innerHeight
+      window.scrollTo({ top: top + (timeline.endStart + T) * vh, behavior: 'smooth' })
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
@@ -158,7 +164,7 @@ export default function HomeJourney() {
       className="relative"
       style={{ height: `${(timeline.total + 1) * 100}vh` }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden">
+      <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
         <div ref={sceneRef} className="absolute inset-0">
           <MyceliumScene journeyRef={journeyRef} timeline={timeline} />
         </div>
