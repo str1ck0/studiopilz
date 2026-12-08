@@ -1,13 +1,16 @@
-// Secret codes and login tokens. Codes are only ever kept hashed, with a pepper (MUSHI_SECRET)
-// that isn't in the database: four digits are quick to guess from a hash, so the hash alone
-// mustn't be enough. Tokens say "this browser typed NAME's code", for a while.
+// Secret codes and login tokens. Codes are only ever kept hashed, with a pepper that isn't in
+// the database: four digits are quick to guess from a hash, so the hash alone mustn't be enough.
+// The pepper is the database's own access key, which Vercel adds with Upstash, so there's
+// nothing to set up. Resetting that key in Upstash makes every code stop working.
+// Tokens say "this browser typed NAME's code", for a while.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { TOKEN_SECONDS } from "./rules";
 
 function secret(): string {
-  const value = process.env.MUSHI_SECRET;
-  if (!value || value.length < 16) throw new Error("Mushi Club: set MUSHI_SECRET (at least 16 characters)");
-  return value;
+  const value = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (value) return value;
+  if (process.env.MUSHI_REDIS_URL) return "mushi-club-local-development"; // A Redis on this computer
+  throw new Error("Mushi Club: connect Upstash Redis to the project");
 }
 
 function hmac(text: string): string {
