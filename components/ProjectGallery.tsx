@@ -73,6 +73,9 @@ function VideoItem({ item, style }: { item: GalleryItem; style?: React.CSSProper
         ref={videoRef}
         src={item.url}
         poster={posterUrl}
+        // nothing downloaded until it plays (the poster stands in), or just its first frame
+        // when there's no poster
+        preload={posterUrl ? 'none' : 'metadata'}
         muted
         playsInline
         loop
@@ -109,7 +112,12 @@ function ImageItem({ item, index, style }: { item: GalleryItem; index: number; s
       style={style}
     >
       <img
-        src={urlForImage(item).width(1400).quality(90).url()}
+        src={urlForImage(item).width(1400).quality(85).auto('format').url()}
+        // a phone gets a picture its own size, and only once it's scrolled near
+        srcSet={[700, 1000, 1400].map((w) => `${urlForImage(item).width(w).quality(85).auto('format').url()} ${w}w`).join(', ')}
+        sizes="(min-width: 768px) 50vw, 100vw"
+        loading="lazy"
+        decoding="async"
         alt={item.alt || `Gallery image ${index + 1}`}
         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
       />

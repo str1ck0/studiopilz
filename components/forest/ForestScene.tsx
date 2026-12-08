@@ -1,5 +1,6 @@
 'use client'
 
+import { useOverlayOpen } from '@/lib/overlay'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, useGLTF } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
@@ -2290,6 +2291,7 @@ export default function ForestScene({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
+  const covered = useOverlayOpen()
   const [small] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
   const [motion] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -2305,7 +2307,8 @@ export default function ForestScene({
   return (
     <div ref={ref} className="absolute inset-0 touch-pan-y select-none [-webkit-touch-callout:none]">
       <Canvas
-        frameloop={visible ? 'always' : 'never'}
+        // nothing drawn while it's off screen, or covered by a project's sheet
+        frameloop={visible && !covered ? 'always' : 'never'}
         dpr={[1, small ? 1.5 : 2]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [0, 1.6, 6], fov: 60, near: 0.1, far: 140 }}
