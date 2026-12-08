@@ -768,11 +768,24 @@ frameborder="1"
         // game shrinks if it must, to leave the controller room. pygbag places the canvas again
         // on every resize, so this runs after it, and now and then.
         function px(n) { return Math.round(n) + "px"; }
+        function place(canvas, want) {
+            for (const [name, value] of Object.entries(want)) {
+                if (canvas.style[name] !== value) canvas.style[name] = value;
+            }
+        }
         function layoutPad() {
-            if (!document.body.classList.contains("touch")) return;
             const canvas = document.getElementById("canvas");
             const w = window.innerWidth;
             const h = window.innerHeight;
+            if (!document.body.classList.contains("touch")) {
+                // Without the controller the game fills the window, stretched like on the
+                // festival's TV, above a strip for the keys
+                const keys = document.getElementById("keys");
+                const strip = keys.offsetHeight ? keys.offsetHeight + 16 : 0;
+                place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
+                                width: px(w), height: px(h - strip), left: "0px", top: "0px" });
+                return;
+            }
             const gap = Math.max(6, Math.min(w, h) * 0.02);
             let gw, gh, gx, gy;
             if (h >= w) {
@@ -808,17 +821,13 @@ frameborder="1"
                 keypad.style.left = px(gx + gw + (w - gx - gw) / 2 - (3 * key + 2 * gap) / 2);
                 keypad.style.top = px(h / 2 - (4 * key * 0.8 + 3 * gap) / 2);
             }
-            const want = { position: "absolute", margin: "0", right: "auto", bottom: "auto",
-                           width: px(gw), height: px(gh), left: px(gx), top: px(gy) };
-            for (const [name, value] of Object.entries(want)) {
-                if (canvas.style[name] !== value) canvas.style[name] = value;
-            }
+            place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
+                            width: px(gw), height: px(gh), left: px(gx), top: px(gy) });
         }
         function useTouch() {
             if (document.body.classList.contains("touch")) return;
             document.body.classList.add("touch");
             layoutPad();
-            setInterval(layoutPad, 500);
         }
         window.addEventListener("resize", () => setTimeout(layoutPad, 150));
         // A phone or tablet, or ?pad in the address to try it with a mouse
@@ -826,6 +835,7 @@ frameborder="1"
             document.addEventListener("DOMContentLoaded", useTouch);
         }
         window.addEventListener("touchstart", useTouch, { once: true, passive: true });
+        setInterval(layoutPad, 500);
         // The corner button, which then gives the keys back to the game
         const fullscreenButton = document.getElementById("fullscreen");
         fullscreenButton.addEventListener("click", (event) => {
