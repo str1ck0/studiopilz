@@ -233,6 +233,27 @@ function show_infobox() {
             color: #8a8299;
             pointer-events: none;
         }
+        /* Full screen on and off, in the top right corner. Hidden where the browser can't
+           (iPhones: there, Add to Home Screen opens it full screen) */
+        #fullscreen {
+            display: none;
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 30;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            background: transparent;
+            color: #8a8299;
+            border: 2px solid #8a8299;
+            font: bold 20px monospace;
+            line-height: 34px;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        #fullscreen:hover { opacity: 1; }
+        body.can-fullscreen #fullscreen { display: block; }
         /* The touch controller, like the festival's EG2013: a stick, and a keypad with two pink
            keys (OK and BACK) around the 0. Only on touch screens; layoutPad() places it */
         #pad {
@@ -412,6 +433,8 @@ function show_infobox() {
 
 
 
+    <button id="fullscreen" type="button" tabindex="-1" title="Full screen">&#x26F6;</button>
+
     <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
 
     <div id="pad">
@@ -452,9 +475,41 @@ height="720px"
 
     <div id="infobox">CLICK OR TAP TO START</div>
     <script>
+        // Full screen: the start click or tap turns it on, and the corner button switches it
+        window.mushiFullscreen = (function () {
+            const root = document.documentElement;
+            const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            const current = () => document.fullscreenElement || document.webkitFullscreenElement;
+            if (enter) document.addEventListener("DOMContentLoaded", () => document.body.classList.add("can-fullscreen"));
+            function on() {
+                if (!enter || current()) return;
+                try {
+                    const result = enter.call(root, { navigationUI: "hide" });
+                    if (result && result.catch) result.catch(() => {});
+                } catch (error) {}
+            }
+            function toggle() {
+                if (!current()) return on();
+                try {
+                    const result = exit.call(document);
+                    if (result && result.catch) result.catch(() => {});
+                } catch (error) {}
+            }
+            return { on, toggle };
+        })();
+        // Browsers allow full screen only from a finished tap or click, or a key: not touchstart
+        (function () {
+            const types = ["pointerup", "keydown", "click"];
+            const once = (event) => {
+                for (const type of types) window.removeEventListener(type, once, true);
+                if (!(event.target && event.target.id === "fullscreen")) window.mushiFullscreen.on();
+            };
+            for (const type of types) window.addEventListener(type, once, true);
+        })();
         // pygbag waits for a click or tap before it loads anything, so say so first
         (function () {
-            const started = () => {
+            const started = (event) => {
                 const box = document.getElementById("infobox");
                 if (box.innerText.indexOf("START") >= 0) box.innerText = "LOADING, PLEASE WAIT ...";
                 for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, started, true);
@@ -771,6 +826,20 @@ frameborder="1"
             document.addEventListener("DOMContentLoaded", useTouch);
         }
         window.addEventListener("touchstart", useTouch, { once: true, passive: true });
+        // The corner button, which then gives the keys back to the game
+        const fullscreenButton = document.getElementById("fullscreen");
+        fullscreenButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            window.mushiFullscreen.toggle();
+            fullscreenButton.blur();
+            document.getElementById("canvas").focus();
+        });
+        for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+            document.addEventListener(type, () => setTimeout(() => {
+                window.dispatchEvent(new Event("resize"));
+                layoutPad();
+            }, 150));
+        }
     })();
 
     </script>
