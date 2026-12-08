@@ -148,3 +148,15 @@ MIT
 ## Credits
 
 Built with [Claude Code](https://claude.com/claude-code)
+
+## Mushi Club (/mushi-club)
+
+A virtual-pet game from a festival installation, in the browser. The game's files in
+`public/mushi-club/` are built by the mushi-club repo (`tools/build_web.py`; its `WEB.md` has the
+steps), and `next.config.ts` serves `/mushi-club` from them. The club itself lives here:
+`app/api/mushi/[action]/route.ts` and `lib/mushi/`, on Upstash Redis.
+
+Needs, in Vercel: Upstash Redis connected to the project (`KV_REST_API_URL`, `KV_REST_API_TOKEN`),
+`MUSHI_SECRET` and `MUSHI_ADMIN_SECRET` (each `openssl rand -base64 32`; never change
+`MUSHI_SECRET`, as it hashes every code). Locally, `MUSHI_REDIS_URL=redis://localhost:6379` uses a
+plain Redis instead.
