@@ -487,8 +487,12 @@ export default function MyceliumScene({
     }
     // click / tap: the mushroom squashes and a pulse runs down the threads
     const onClick = (e?: MouseEvent) => {
-      // a tap on the scene (not on a link or the menu) rings the glass
-      if (!e || (e.target as Element | null)?.tagName === 'CANVAS') s.sound?.chime()
+      // only clicks on this scene: not the menu, not a link, and not the walk further down,
+      // which has its own canvas and its own sounds
+      const target = e?.target as Element | null
+      if (e && !containerRef.current?.contains(target)) return
+      // a tap on the scene (not on something laid over it) rings the glass
+      if (!e || target?.tagName === 'CANVAS') s.sound?.chime()
       s.kickSquash -= 3.2
       s.kickX += (Math.random() - 0.5) * 3
       s.burstAt = performance.now()

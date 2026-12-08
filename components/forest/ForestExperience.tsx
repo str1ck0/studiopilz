@@ -50,7 +50,12 @@ export default function ForestExperience({
   const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const walkRef = useRef(0)
-  const [audio] = useState(() => new ForestAudio())
+  const [audio] = useState(() => {
+    const a = new ForestAudio()
+    // TRY: ?setting=forest is above ground, and sounds it
+    a.outdoors = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('setting') === 'forest'
+    return a
+  })
   const [selected, setSelected] = useState<number | null>(null)
   // where each project's mushroom stands along the walk
   const spots = useMemo(() => projectMushrooms(projects.length), [projects.length])
@@ -168,26 +173,32 @@ export default function ForestExperience({
   // heard and coloured for only while it's on screen
   const [loaded, setLoaded] = useState(false)
   const [onScreen, setOnScreen] = useState(false)
+  // whether the walk fills the whole screen: only then does the page take on its colour, so on
+  // the home page the colour never changes where you can see it during the dive
+  const [covers, setCovers] = useState(false)
   useEffect(() => {
     const el = sectionRef.current
     if (!el) return
     const soon = new IntersectionObserver(([e]) => e.isIntersecting && setLoaded(true), { rootMargin: '300% 0px' })
     const here = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
+    const top = new IntersectionObserver(([e]) => setCovers(e.isIntersecting), { rootMargin: '0px 0px -99% 0px' })
     soon.observe(el)
     here.observe(el)
+    top.observe(el)
     return () => {
       soon.disconnect()
       here.disconnect()
+      top.disconnect()
     }
   }, [])
   useEffect(() => {
     const root = document.documentElement
-    if (onScreen) root.dataset.walk = 'on'
+    if (covers) root.dataset.walk = 'on'
     else delete root.dataset.walk
     return () => {
       delete root.dataset.walk
     }
-  }, [onScreen])
+  }, [covers])
   useEffect(() => {
     audio.setAmbient(sound && onScreen, { x: LAKE.x, y: groundHeight(LAKE.x, LAKE.z), z: LAKE.z })
   }, [audio, sound, onScreen])
