@@ -450,7 +450,18 @@ height="720px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <div id="infobox">Loading, please wait ...</div>
+    <div id="infobox">CLICK OR TAP TO START</div>
+    <script>
+        // pygbag waits for a click or tap before it loads anything, so say so first
+        (function () {
+            const started = () => {
+                const box = document.getElementById("infobox");
+                if (box.innerText.indexOf("START") >= 0) box.innerText = "LOADING, PLEASE WAIT ...";
+                for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, started, true);
+            };
+            for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, started, true);
+        })();
+    </script>
 
     <div id=html></div>
 
