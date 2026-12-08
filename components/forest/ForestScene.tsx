@@ -28,9 +28,12 @@ import {
   seeded,
   trail,
   trailPoint,
+  treeSpots,
+  LAKE,
   viewWeight,
   walkMap,
   type MushroomSpot,
+  type Look,
 } from './world'
 
 // ---------------------------------------------------------------- palettes
@@ -85,6 +88,888 @@ const PALETTES = {
   },
 }
 type Palette = (typeof PALETTES)['light']
+
+// TRY: the same walk above ground, in a forest at dusk (?setting=forest, local preview only)
+const FOREST: Record<'light' | 'dark', Partial<Palette> & { skyTop: string; trunk: string; trunkDark: string; moss: string; grassBase: string; grassTip: string; water: string; leaves: string[]; flowers: string[]; wings: string[]; day: boolean }> = {
+  light: {
+    // golden late-afternoon haze
+    fog: '#f0dcb8',
+    skyTop: '#f6e8cf',
+    ground: '#93905a',
+    groundDark: '#7a7644',
+    trail: '#cdb48a',
+    hemiSky: '#fff3dc',
+    hemiGround: '#7d6a45',
+    hemi: 1.35,
+    sun: '#ffd9a6',
+    sunIntensity: 0.9,
+    trunk: '#8a7258',
+    trunkDark: '#6b5641',
+    moss: '#8d8a5a',
+    grassBase: '#5f6234',
+    grassTip: '#c2bf7a',
+    water: '#a9c4bf',
+    leaves: ['#a3ab76', '#b8b47c', '#8f9a66', '#c4ad6c'],
+    // colours no mushroom wears: white daisies, cornflower, violet, buttercup, magenta
+    flowers: ['#ffffff', '#7d93e6', '#a77ad8', '#f5cd2f', '#de5fa9'],
+    wings: ['#f3e3c3', '#e9a36a', '#c8d6e8', '#f6d27a'],
+    day: true,
+  },
+  dark: {
+    // a warm, deep night rather than black
+    fog: '#241a14',
+    skyTop: '#16121a',
+    ground: '#282b18',
+    groundDark: '#1c1e10',
+    trail: '#4d3b27',
+    hemiSky: '#8a7a92',
+    hemiGround: '#1a130c',
+    hemi: 1.2,
+    sun: '#ffb38a',
+    sunIntensity: 0.35,
+    trunk: '#3a2d22',
+    trunkDark: '#2a2018',
+    moss: '#3a3a22',
+    grassBase: '#15170c',
+    grassTip: '#3d4224',
+    water: '#2a3340',
+    leaves: ['#2a3020', '#333524', '#262b1c', '#3a3322'],
+    flowers: ['#d8d6e4', '#5c6db0', '#7d5ea8', '#c4a838', '#a84a84'],
+    wings: ['#e8dcc8', '#d8cdb8'],
+    day: false,
+  },
+}
+type ForestLook = (typeof FOREST)['light']
+
+/** the sky at dusk: the fog's colour at the horizon, deepening overhead */
+function Sky({ look }: { look: ForestLook }) {
+  const geometry = useMemo(() => {
+    const g = new THREE.SphereGeometry(120, 24, 16)
+    const pos = g.attributes.position
+    const col = new Float32Array(pos.count * 3)
+    const low = new THREE.Color(look.fog)
+    const high = new THREE.Color(look.skyTop)
+    const c = new THREE.Color()
+    for (let i = 0; i < pos.count; i++) {
+      const h = THREE.MathUtils.clamp(pos.getY(i) / 120, 0, 1)
+      c.copy(low).lerp(high, Math.pow(h, 0.6))
+      col.set([c.r, c.g, c.b], i * 3)
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    return g
+  }, [look])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  const ref = useRef<THREE.Mesh>(null)
+  // it travels with you, always the same distance away
+  useFrame(({ camera }) => ref.current?.position.copy(camera.position))
+  return (
+    <mesh ref={ref} geometry={geometry} renderOrder={-10} frustumCulled={false}>
+      <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} />
+    </mesh>
+  )
+}
+
+/**
+ * Tall, slender trunks of every thickness, leaning a little, rising out of sight into the haze:
+ * a forest felt rather than counted, kept back from the path so the sculptures stay the thing.
+ * Moss gathers along the path's edges. Each is drawn in one go.
+ */
+function Trees({ look, small, spots }: { look: ForestLook; small: boolean; spots: MushroomSpot[] }) {
+  const trees = useMemo(() => {
+    const r = seeded(17)
+    return treeSpots(small ? 150 : 280, spots.map((s) => s.position))
+      // back from the path: the near ones are what the eye lands on
+      .filter((t) => distanceToTrail(t.x, t.z) > 4.5 + r() * 2 && distanceToRiver(t.x, t.z) > 2.6)
+      .map((t) => ({
+        ...t,
+        radius: 0.14 + Math.pow(r(), 2.2) * 0.55,
+        height: 14 + r() * 10,
+        leanX: (r() - 0.5) * 0.09,
+        leanZ: (r() - 0.5) * 0.09,
+        shade: r(),
+      }))
+  }, [small, spots])
+  const moss = useMemo(() => {
+    const r = seeded(29)
+    const out: { x: number; z: number; s: number; flat: number; rot: number; shade: number }[] = []
+    let tries = 0
+    while (out.length < (small ? 140 : 260) && tries++ < 6000) {
+      const p = trailPoint(r())
+      const side = r() < 0.5 ? -1 : 1
+      const x = p.x + side * (1.6 + r() * 5)
+      const z = p.z + (r() - 0.5) * 3
+      if (distanceToTrail(x, z) < 1.4) continue
+      if (spots.some((sp) => Math.hypot(sp.position.x - x, sp.position.z - z) < 1.8)) continue
+      out.push({ x, z, s: 0.25 + r() * 0.7, flat: 0.25 + r() * 0.25, rot: r() * 6.28, shade: r() })
+    }
+    return out
+  }, [small, spots])
+  const parts = useMemo(() => {
+    // one unit tall, standing on the origin
+    const trunk = new THREE.CylinderGeometry(0.8, 1, 1, small ? 7 : 10, 1, true).translate(0, 0.5, 0)
+    // smooth, rounded shapes (an icosahedron's flat facets read as sharp)
+    const mound = new THREE.SphereGeometry(1, 12, 8)
+    const leaf = new THREE.SphereGeometry(1, small ? 7 : 12, small ? 5 : 8)
+    // a branch: one unit long along +y, tapering
+    const branch = new THREE.CylinderGeometry(0.5, 1, 1, 5, 1, true).translate(0, 0.5, 0)
+    return { trunk, mound, leaf, branch }
+  }, [small])
+  useEffect(() => () => Object.values(parts).forEach((g) => g.dispose()), [parts])
+  const trunkRef = useRef<THREE.InstancedMesh>(null)
+  const mossRef = useRef<THREE.InstancedMesh>(null)
+  const leafRef = useRef<THREE.InstancedMesh>(null)
+  const branchRef = useRef<THREE.InstancedMesh>(null)
+  // each crown: a few clusters off the trunk, each on its branch, each cluster billowing out of
+  // many smaller soft blobs, lighter on top where the light falls
+  const { blobs, branches } = useMemo(() => {
+    const r = seeded(41)
+    const blobs: { x: number; y: number; z: number; sx: number; sy: number; sz: number; c: number; lift: number }[] = []
+    const branches: { from: THREE.Vector3; to: THREE.Vector3; w: number }[] = []
+    for (const t of trees) {
+      const base = groundHeight(t.x, t.z)
+      const n = 2 + Math.floor(r() * 2)
+      for (let k = 0; k < n; k++) {
+        const h = t.height * (0.5 + r() * 0.45)
+        const a = r() * Math.PI * 2
+        const reach = 0.8 + r() * 2
+        const at = new THREE.Vector3(t.x + t.leanX * h, base + h, t.z + t.leanZ * h)
+        const centre = new THREE.Vector3(at.x + Math.cos(a) * reach, at.y + 0.4 + r() * 0.8, at.z + Math.sin(a) * reach)
+        branches.push({ from: at.clone().setY(at.y - 0.9), to: centre, w: Math.max(0.05, t.radius * 0.35) })
+        const size = 1.1 + r() * 1.4
+        const c = Math.floor(r() * 4)
+        const m = small ? 5 : 7
+        for (let j = 0; j < m; j++) {
+          // spread round the cluster's middle, flatter underneath
+          const u = r() * Math.PI * 2
+          const v = (r() - 0.35) * 1.1
+          const d = size * (0.35 + r() * 0.55)
+          const b = size * (0.45 + r() * 0.35)
+          blobs.push({
+            x: centre.x + Math.cos(u) * d,
+            y: centre.y + v * size * 0.6,
+            z: centre.z + Math.sin(u) * d,
+            sx: b * (1 + r() * 0.25),
+            sy: b * (0.75 + r() * 0.2),
+            sz: b * (1 + r() * 0.25),
+            c: r() < 0.75 ? c : Math.floor(r() * 4),
+            lift: THREE.MathUtils.clamp(0.5 + v, 0, 1),
+          })
+        }
+      }
+    }
+    return { blobs, branches }
+  }, [trees, small])
+  useEffect(() => {
+    const m = new THREE.Matrix4()
+    const q = new THREE.Quaternion()
+    const e = new THREE.Euler()
+    const c = new THREE.Color()
+    const dark = new THREE.Color(look.trunkDark)
+    trees.forEach((t, i) => {
+      q.setFromEuler(e.set(t.leanX, t.rotation, t.leanZ))
+      m.compose(new THREE.Vector3(t.x, groundHeight(t.x, t.z) - 0.2, t.z), q, new THREE.Vector3(t.radius, t.height, t.radius))
+      trunkRef.current?.setMatrixAt(i, m)
+      trunkRef.current?.setColorAt(i, c.set(look.trunk).lerp(dark, t.shade))
+    })
+    moss.forEach((p, i) => {
+      q.setFromEuler(e.set(0, p.rot, 0))
+      m.compose(new THREE.Vector3(p.x, groundHeight(p.x, p.z) - p.s * 0.1, p.z), q, new THREE.Vector3(p.s * 1.4, p.s * p.flat, p.s))
+      mossRef.current?.setMatrixAt(i, m)
+      mossRef.current?.setColorAt(i, c.set(look.moss).offsetHSL(0, 0, (p.shade - 0.5) * 0.08))
+    })
+    const light = new THREE.Color(look.day ? '#f4e6b8' : '#4a4a36')
+    blobs.forEach((k, i) => {
+      q.setFromEuler(e.set(0, i * 1.7, 0))
+      m.compose(new THREE.Vector3(k.x, k.y, k.z), q, new THREE.Vector3(k.sx, k.sy, k.sz))
+      leafRef.current?.setMatrixAt(i, m)
+      leafRef.current?.setColorAt(i, c.set(look.leaves[k.c % look.leaves.length]).lerp(light, k.lift * 0.22))
+    })
+    const up = new THREE.Vector3(0, 1, 0)
+    const dir = new THREE.Vector3()
+    branches.forEach((b, i) => {
+      dir.subVectors(b.to, b.from)
+      const len = dir.length()
+      q.setFromUnitVectors(up, dir.normalize())
+      m.compose(b.from, q, new THREE.Vector3(b.w, len, b.w))
+      branchRef.current?.setMatrixAt(i, m)
+      branchRef.current?.setColorAt(i, c.set(look.trunk))
+    })
+    for (const ref of [trunkRef, mossRef, leafRef, branchRef]) {
+      if (!ref.current) continue
+      ref.current.instanceMatrix.needsUpdate = true
+      if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true
+    }
+  }, [trees, moss, blobs, branches, look])
+  return (
+    <>
+      <instancedMesh ref={trunkRef} args={[parts.trunk, undefined, trees.length]} frustumCulled={false}>
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={mossRef} args={[parts.mound, undefined, moss.length]} frustumCulled={false}>
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={branchRef} args={[parts.branch, undefined, branches.length]} frustumCulled={false}>
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={leafRef} args={[parts.leaf, undefined, blobs.length]} frustumCulled={false}>
+        <meshLambertMaterial />
+      </instancedMesh>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- TRY: river, flowers, insects
+
+/** a stream winding beside the path, a few steps off, feeding the pond */
+const RIVER = new THREE.CatmullRomCurve3(
+  [[9, 12], [10, -4], [6, -18], [7.5, -30], [12, -40], [14, -50], [9.5, -62], [4.5, -74], [7.5, -86], [10.5, -98], [12, -114]].map(
+    ([x, z]) => new THREE.Vector3(x, 0, z)
+  ),
+  false,
+  'centripetal'
+)
+const RIVER_SAMPLES = RIVER.getSpacedPoints(240)
+const RIVER_HALF = 1.3
+function distanceToRiver(x: number, z: number) {
+  let best = Infinity
+  for (const p of RIVER_SAMPLES) best = Math.min(best, (p.x - x) ** 2 + (p.z - z) ** 2)
+  return Math.sqrt(best)
+}
+
+function River({ look, motion }: { look: ForestLook; motion: boolean }) {
+  const geometry = useMemo(() => {
+    const N = RIVER_SAMPLES.length
+    const pos = new Float32Array(N * 2 * 3)
+    const uv = new Float32Array(N * 2 * 2)
+    const index: number[] = []
+    const t = new THREE.Vector3()
+    let along = 0
+    for (let i = 0; i < N; i++) {
+      const p = RIVER_SAMPLES[i]
+      RIVER.getTangentAt(i / (N - 1), t)
+      if (i > 0) along += p.distanceTo(RIVER_SAMPLES[i - 1])
+      // a little wider and narrower as it goes
+      const w = RIVER_HALF * (0.8 + 0.35 * Math.sin(i * 0.11))
+      for (let side = 0; side < 2; side++) {
+        const sx = p.x + -t.z * w * (side ? 1 : -1)
+        const sz = p.z + t.x * w * (side ? 1 : -1)
+        pos.set([sx, groundHeight(sx, sz) + 0.06, sz], (i * 2 + side) * 3)
+        uv.set([side, along / 6], (i * 2 + side) * 2)
+      }
+      if (i < N - 1) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+    g.setIndex(index)
+    return g
+  }, [])
+  // soft ripples drifting downstream, bright where the light catches them
+  const texture = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 64
+    c.height = 256
+    const x = c.getContext('2d')!
+    x.fillStyle = '#ffffff'
+    x.fillRect(0, 0, 64, 256)
+    const r = seeded(7)
+    for (let k = 0; k < 70; k++) {
+      x.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.5})`
+      x.globalCompositeOperation = 'source-over'
+      x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.0)' : `rgba(0,0,0,${0.05 + r() * 0.08})`
+      x.beginPath()
+      x.ellipse(8 + r() * 48, r() * 256, 2 + r() * 10, 0.8 + r() * 1.6, 0, 0, Math.PI * 2)
+      x.fill()
+    }
+    for (let k = 0; k < 40; k++) {
+      x.fillStyle = `rgba(255,255,255,${0.5 + r() * 0.5})`
+      x.beginPath()
+      x.ellipse(8 + r() * 48, r() * 256, 1 + r() * 6, 0.5 + r(), 0, 0, Math.PI * 2)
+      x.fill()
+    }
+    const tex = new THREE.CanvasTexture(c)
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+    return tex
+  }, [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      texture.dispose()
+    },
+    [geometry, texture]
+  )
+  const material = useRef<THREE.MeshBasicMaterial>(null)
+  useFrame((_, delta) => {
+    if (motion && material.current?.map) material.current.map.offset.y -= delta * 0.12
+  })
+  return (
+    <mesh geometry={geometry}>
+      <meshBasicMaterial ref={material} map={texture} color={look.water} transparent opacity={0.92} />
+    </mesh>
+  )
+}
+
+type FlowerKind = 'anemone' | 'primrose' | 'bell' | 'foxglove' | 'forget'
+
+/**
+ * Only what grows on a forest floor. Each kind: its share, its colours (none a mushroom wears),
+ * its voice and lowest note, how tall it grows, and whether it turns its face to you
+ */
+const FLOWER_KINDS: Record<FlowerKind, { share: number; colours: string[]; voice: Look; note: number; tall: number; faces: boolean; heart?: string; seed: number }> = {
+  anemone: { share: 0.28, colours: ['#ffffff', '#f6e6ef', '#e9e2f6'], voice: 'porcelain', note: 7, tall: 0.8, faces: true, heart: '#f0c23a', seed: 53 },
+  primrose: { share: 0.2, colours: ['#f3e39a', '#f7eec4', '#efd77a'], voice: 'pearl', note: 5, tall: 0.55, faces: true, heart: '#e3922a', seed: 61 },
+  bell: { share: 0.2, colours: ['#6f86e0', '#9c74d6', '#5c74d8'], voice: 'bronze', note: 3, tall: 1.2, faces: false, seed: 67 },
+  foxglove: { share: 0.14, colours: ['#c45a9e', '#d98bc2', '#a8479a'], voice: 'amber', note: 2, tall: 2.4, faces: false, seed: 71 },
+  forget: { share: 0.18, colours: ['#8fb7f0', '#a6c4f4', '#7aa6ea'], voice: 'shell', note: 9, tall: 0.7, faces: false, seed: 79 },
+}
+
+/**
+ * Grass all over the forest floor: tufts of thin blades, darker at the foot, lighter at the tip,
+ * thickest by the path where you see it close, swaying in the breeze. All one draw.
+ */
+function Grass({ look, small, spots, motion }: { look: ForestLook; small: boolean; spots: MushroomSpot[]; motion: boolean }) {
+  const tufts = useMemo(() => {
+    const r = seeded(97)
+    const out: { x: number; z: number; h: number; w: number; rot: number; shade: number }[] = []
+    const want = small ? 3200 : 7500
+    let tries = 0
+    while (out.length < want && tries++ < want * 4) {
+      let x: number
+      let z: number
+      if (r() < 0.75) {
+        // by the path, where you see it close
+        const p = trailPoint(r())
+        const side = r() < 0.5 ? -1 : 1
+        x = p.x + side * (0.9 + Math.pow(r(), 1.6) * 14)
+        z = p.z + (r() - 0.5) * 3
+      } else {
+        x = (r() - 0.5) * 84
+        z = 14 - r() * 128
+      }
+      if (distanceToTrail(x, z) < 0.85) continue
+      if (distanceToRiver(x, z) < RIVER_HALF + 0.05) continue
+      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r) continue
+      if (spots.some((sp) => Math.hypot(sp.position.x - x, sp.position.z - z) < 1.5)) continue
+      out.push({ x, z, h: 0.16 + r() * 0.32, w: 0.8 + r() * 0.6, rot: r() * 6.28, shade: r() })
+    }
+    return out
+  }, [small, spots])
+  const geometry = useMemo(() => {
+    // one tuft: a few blades, each a thin tapering triangle, leaning out a little
+    const r = seeded(5)
+    const pos: number[] = []
+    const t: number[] = []
+    const blades = small ? 5 : 7
+    for (let k = 0; k < blades; k++) {
+      const a = r() * Math.PI * 2
+      const off = r() * 0.08
+      const bx = Math.cos(a) * off
+      const bz = Math.sin(a) * off
+      const lean = 0.15 + r() * 0.35
+      const tx = bx + Math.cos(a) * lean * 0.5
+      const tz = bz + Math.sin(a) * lean * 0.5
+      const h = 0.7 + r() * 0.3
+      const w = 0.018 + r() * 0.012
+      const px = -Math.sin(a) * w
+      const pz = Math.cos(a) * w
+      pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, h, tz)
+      t.push(0, 0, 1)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    const base = new THREE.Color(look.grassBase)
+    const tip = new THREE.Color(look.grassTip)
+    const col: number[] = []
+    for (const v of t) {
+      const c = base.clone().lerp(tip, v)
+      col.push(c.r, c.g, c.b)
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    g.computeVertexNormals()
+    return g
+  }, [look, small])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const m = new THREE.Matrix4()
+    const q = new THREE.Quaternion()
+    const c = new THREE.Color()
+    const up = new THREE.Vector3(0, 1, 0)
+    tufts.forEach((t, i) => {
+      q.setFromAxisAngle(up, t.rot)
+      m.compose(new THREE.Vector3(t.x, groundHeight(t.x, t.z) - 0.02, t.z), q, new THREE.Vector3(t.w, t.h, t.w))
+      mesh.setMatrixAt(i, m)
+      mesh.setColorAt(i, c.setScalar(0.85 + t.shade * 0.3))
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [tufts])
+  // the breeze: each tuft's tips sway, a wave passing across the meadow
+  const time = useRef({ value: 0 })
+  const onBeforeCompile = useMemo(
+    () => (shader: THREE.WebGLProgramParametersWithUniforms) => {
+      shader.uniforms.uTime = time.current
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float wave = sin(uTime * 1.5 + (instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.22));
+          transformed.x += wave * 0.12 * position.y;
+          transformed.z += wave * 0.07 * position.y;`
+        )
+    },
+    []
+  )
+  useFrame(({ clock }) => {
+    if (motion) time.current.value = clock.elapsedTime
+  })
+  return (
+    <instancedMesh ref={ref} args={[geometry, undefined, tufts.length]} frustumCulled={false}>
+      <meshLambertMaterial vertexColors side={THREE.DoubleSide} onBeforeCompile={onBeforeCompile} />
+    </instancedMesh>
+  )
+}
+
+/** a bell's shape, turned on a lathe: closed at the top, flaring to a rim, hanging open-side down */
+function bellGeometry(round = 14) {
+  const profile = [
+    [0.0, 0.0],
+    [0.28, -0.04],
+    [0.42, -0.25],
+    [0.46, -0.55],
+    [0.56, -0.8],
+    [0.7, -0.88],
+  ].map(([x, y]) => new THREE.Vector2(x, y))
+  return new THREE.LatheGeometry(profile, round)
+}
+
+/** meadow flowers of one kind, along the path and the riverbanks, each part drawn in one go */
+function Flowers({
+  kind,
+  look,
+  small,
+  spots,
+  audio,
+  panOf,
+  motion,
+}: {
+  kind: FlowerKind
+  look: ForestLook
+  small: boolean
+  spots: MushroomSpot[]
+  audio: ForestAudio
+  panOf: (p: THREE.Vector3) => number
+  motion: boolean
+}) {
+  const sort = FLOWER_KINDS[kind]
+  const colours = useMemo(() => sort.colours.map((c) => (look.day ? c : '#' + new THREE.Color(c).multiplyScalar(0.62).getHexString())), [sort, look])
+  const flowers = useMemo(() => {
+    const r = seeded(sort.seed)
+    const out: { x: number; z: number; face: number; h: number; s: number; c: number }[] = []
+    let tries = 0
+    const want = Math.round((small ? 300 : 600) * sort.share)
+    while (out.length < want && tries++ < want * 20) {
+      // in little drifts: a centre, then a few around it
+      const byRiver = r() < 0.4
+      const p = byRiver ? RIVER.getPointAt(r()) : trailPoint(r())
+      const side = r() < 0.5 ? -1 : 1
+      const cx = p.x + side * (byRiver ? RIVER_HALF + 0.4 + r() * 1.5 : 1.4 + r() * 4)
+      const cz = p.z + (r() - 0.5) * 2
+      const c = Math.floor(r() * colours.length)
+      for (let k = 0; k < 4 + r() * 6; k++) {
+        const x = cx + (r() - 0.5) * 1.4
+        const z = cz + (r() - 0.5) * 1.4
+        if (distanceToTrail(x, z) < 1.1 || distanceToRiver(x, z) < RIVER_HALF + 0.15) continue
+        if (spots.some((sp) => Math.hypot(sp.position.x - x, sp.position.z - z) < 1.6)) continue
+        // turned to face the path (or the water), so you see the flower's face, not its edge
+        const face = Math.atan2(p.x - x, p.z - z) + (r() - 0.5) * 0.8
+        out.push({ x, z, face, h: (0.18 + r() * 0.3) * sort.tall, s: 0.05 + r() * 0.05, c: r() < 0.8 ? c : Math.floor(r() * colours.length) })
+      }
+    }
+    return out
+  }, [small, spots, colours, sort])
+  const parts = useMemo(
+    () => ({
+      stem: new THREE.CylinderGeometry(0.008, 0.012, 1, 4).translate(0, 0.5, 0),
+      head:
+        kind === 'anemone'
+          ? // six pointed-oval petals round a golden middle: a wood anemone's star
+            mergeGeometries(
+              Array.from({ length: 6 }, (_, k) =>
+                new THREE.CircleGeometry(1, 12)
+                  .scale(0.28, 0.5, 1)
+                  .translate(0, 0.58, 0)
+                  .rotateX(-Math.PI / 2 + 0.2)
+                  .rotateY((k / 6) * Math.PI * 2)
+              )
+            )!
+          : kind === 'primrose'
+            ? // five broad, rounded petals, flat open
+              mergeGeometries(
+                Array.from({ length: 5 }, (_, k) =>
+                  new THREE.CircleGeometry(1, 14)
+                    .scale(0.44, 0.48, 1)
+                    .translate(0, 0.5, 0)
+                    .rotateX(-Math.PI / 2 + 0.12)
+                    .rotateY((k / 5) * Math.PI * 2)
+                )
+              )!
+            : kind === 'bell'
+              ? // two or three bells hanging from an arching tip
+                mergeGeometries([
+                  bellGeometry(small ? 8 : 14).translate(0.55, -0.1, 0),
+                  bellGeometry(small ? 8 : 14).scale(0.8, 0.8, 0.8).translate(-0.15, -0.55, 0.35),
+                  bellGeometry(small ? 8 : 14).scale(0.65, 0.65, 0.65).translate(0.1, -1.0, -0.3),
+                ])!
+              : kind === 'foxglove'
+                ? // bells all down one side of a tall stem, nodding outward, smaller toward the top
+                  mergeGeometries(
+                    Array.from({ length: 8 }, (_, k): THREE.BufferGeometry =>
+                      bellGeometry(small ? 8 : 14)
+                        .scale(0.55 - k * 0.04, 0.8 - k * 0.05, 0.55 - k * 0.04)
+                        .rotateZ(-1.15)
+                        .rotateY((k % 3) * 0.5 - 0.5)
+                        .translate(0.12, -2.6 + k * 0.36, 0)
+                    ).concat([new THREE.SphereGeometry(0.1, 8, 6).translate(0, 0.35, 0)])
+                  )!
+                : // forget-me-nots: a little cluster of tiny five-petalled flowers
+                  mergeGeometries(
+                    Array.from({ length: 7 }, (_, j) => {
+                      const a = j * 2.4
+                      const d = j === 0 ? 0 : 0.45
+                      return mergeGeometries(
+                        Array.from({ length: 5 }, (_, k) =>
+                          new THREE.CircleGeometry(1, 8)
+                            .scale(0.13, 0.13, 1)
+                            .translate(0, 0.12, 0)
+                            .rotateX(-Math.PI / 2 + 0.3)
+                            .rotateY((k / 5) * Math.PI * 2)
+                        )
+                      )!.translate(Math.cos(a) * d, -d * 0.3, Math.sin(a) * d)
+                    })
+                  )!,
+      heart: new THREE.SphereGeometry(1, 10, 6).scale(0.2, 0.12, 0.2),
+      // a leaf partway up the stem: one unit long, reaching out along +y
+      leaf: new THREE.CircleGeometry(1, 10).scale(0.32, 0.5, 1).translate(0, 0.5, 0),
+    }),
+    [kind, small]
+  )
+  // what a tap finds: a box hugging the flower as drawn (its bells too, wherever they hang),
+  // a touch more generous than the petals for a fingertip, and nothing out in the air
+  const hit = useMemo(() => {
+    parts.head.computeBoundingBox()
+    const box = parts.head.boundingBox!
+    const size = box.getSize(new THREE.Vector3()).multiplyScalar(1.15)
+    const mid = box.getCenter(new THREE.Vector3())
+    return new THREE.BoxGeometry(Math.max(size.x, 0.4), Math.max(size.y, 0.4), Math.max(size.z, 0.4)).translate(mid.x, mid.y, mid.z)
+  }, [parts])
+  useEffect(() => () => Object.values(parts).forEach((g) => g.dispose()), [parts])
+  useEffect(() => () => hit.dispose(), [hit])
+  const stemRef = useRef<THREE.InstancedMesh>(null)
+  const headRef = useRef<THREE.InstancedMesh>(null)
+  const hitRef = useRef<THREE.InstancedMesh>(null)
+  const heartRef = useRef<THREE.InstancedMesh>(null)
+  const leafRef = useRef<THREE.InstancedMesh>(null)
+  // flowers springing after a tap: index → when
+  const bouncing = useRef(new Map<number, number>())
+  const clock = useThree((st) => st.clock)
+  const tmp = useMemo(
+    () => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() }),
+    []
+  )
+  /** one flower, standing still or mid-bounce (k: how far through the spring, signed) */
+  const place = (i: number, k: number, lean: number) => {
+    const f = flowers[i]
+    const { m, q, q2, e, p, s } = tmp
+    const y = groundHeight(f.x, f.z)
+    const h = f.h * (1 + 0.3 * k)
+    const yaw = i * 2.39
+    q.setFromEuler(e.set(lean, 0, lean * 0.6))
+    m.compose(p.set(f.x, y, f.z), q, s.set(1, h, 1))
+    stemRef.current?.setMatrixAt(i, m)
+    // the leaf, a third of the way up, reaching out to one side
+    q2.setFromEuler(e.set(lean, yaw, 0.95, 'YXZ'))
+    m.compose(p.set(f.x, y + h * 0.3, f.z), q2, s.setScalar(h * 0.4))
+    leafRef.current?.setMatrixAt(i, m)
+    p.set(f.x + Math.sin(lean * 0.6) * h * -1, y + h * Math.cos(lean), f.z + Math.sin(lean) * h)
+    // a daisy tips its face toward where it's turned; the others stand up, the bells hang
+    q2.setFromEuler(e.set((sort.faces ? 0.95 : 0) + lean, f.face, lean * 0.6, 'YXZ'))
+    const size = f.s * (kind === 'anemone' ? 1.5 : kind === 'primrose' ? 1.3 : kind === 'foxglove' ? 1.2 : 1.5) * (1 + 0.35 * Math.abs(k))
+    m.compose(p, q2, s.setScalar(size))
+    headRef.current?.setMatrixAt(i, m)
+    heartRef.current?.setMatrixAt(i, m)
+    hitRef.current?.setMatrixAt(i, m)
+  }
+  useEffect(() => {
+    const c = new THREE.Color()
+    flowers.forEach((f, i) => {
+      place(i, 0, 0)
+      headRef.current?.setColorAt(i, c.set(colours[f.c]))
+      if (sort.heart) heartRef.current?.setColorAt(i, c.set(sort.heart).multiplyScalar(look.day ? 1 : 0.65))
+    })
+    for (const ref of [stemRef, headRef, heartRef, leafRef, hitRef]) {
+      if (!ref.current) continue
+      ref.current.instanceMatrix.needsUpdate = true
+      if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flowers, colours])
+  useFrame(({ clock }) => {
+    if (!bouncing.current.size) return
+    const now = clock.elapsedTime
+    bouncing.current.forEach((at, i) => {
+      const t = now - at
+      if (t > 1.4 || !motion) {
+        place(i, 0, 0)
+        bouncing.current.delete(i)
+      } else {
+        const k = Math.exp(-3.2 * t) * Math.sin(t * 19)
+        place(i, k, Math.exp(-2.5 * t) * Math.sin(t * 11 + 1) * 0.35)
+      }
+    })
+    for (const ref of [stemRef, headRef, heartRef, leafRef, hitRef]) if (ref.current) ref.current.instanceMatrix.needsUpdate = true
+  })
+  const tap = (e: ThreeEvent<MouseEvent>) => {
+    const i = e.instanceId
+    if (i === undefined) return
+    e.stopPropagation()
+    audio.wake()
+    const f = flowers[i]
+    // each kind its own voice, its pitch by colour: a drift of one colour sings the same note
+    audio.play(sort.voice, noteFor(sort.note + ((f.c * 2) % 7)), { pan: panOf(new THREE.Vector3(f.x, 0, f.z)), gain: 0.35 })
+    bouncing.current.set(i, clock.elapsedTime)
+  }
+  return (
+    <>
+      <instancedMesh ref={stemRef} args={[parts.stem, undefined, flowers.length]} frustumCulled={false}>
+        <meshLambertMaterial color={look.moss} />
+      </instancedMesh>
+      <instancedMesh ref={leafRef} args={[parts.leaf, undefined, flowers.length]} frustumCulled={false}>
+        <meshLambertMaterial color={look.moss} side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={hitRef} args={[hit, undefined, flowers.length]} frustumCulled={false} onClick={tap} onUpdate={wholeForest}>
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </instancedMesh>
+      <instancedMesh ref={headRef} args={[parts.head, undefined, flowers.length]} frustumCulled={false}>
+        {sort.faces || kind === 'forget' ? (
+          <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
+        ) : (
+          // the rounder kinds take a little light, so they read as shapes
+          <meshLambertMaterial side={THREE.DoubleSide} />
+        )}
+      </instancedMesh>
+      {sort.heart && (
+        <instancedMesh ref={heartRef} args={[parts.heart, undefined, flowers.length]} frustumCulled={false}>
+          <meshLambertMaterial />
+        </instancedMesh>
+      )}
+    </>
+  )
+}
+
+/**
+ * Butterflies fluttering about by day (pale moths at night), and bees buzzing from flower to
+ * flower: a few dozen tiny shapes, moved each frame.
+ */
+function Insects({
+  look,
+  small,
+  motion,
+  audio,
+  panOf,
+}: {
+  look: ForestLook
+  small: boolean
+  motion: boolean
+  audio: ForestAudio
+  panOf: (p: THREE.Vector3) => number
+}) {
+  const flyers = useMemo(() => {
+    const r = seeded(77)
+    const n = look.day ? (small ? 16 : 28) : small ? 8 : 14
+    return Array.from({ length: n }, () => {
+      const p = trailPoint(r())
+      const side = r() < 0.5 ? -1 : 1
+      return {
+        cx: p.x + side * (1 + r() * 4),
+        cz: p.z + (r() - 0.5) * 4,
+        rx: 0.8 + r() * 2.2,
+        rz: 0.8 + r() * 2.2,
+        a: 0.25 + r() * 0.35,
+        b: 0.2 + r() * 0.3,
+        ph: r() * 100,
+        h: 0.5 + r() * 1.3,
+        flap: (look.day ? 9 : 6) + r() * 5,
+        size: (look.day ? 0.09 : 0.07) + r() * 0.05,
+        c: Math.floor(r() * look.wings.length),
+      }
+    })
+  }, [look, small])
+  const bees = useMemo(() => {
+    if (!look.day) return []
+    const r = seeded(88)
+    return Array.from({ length: small ? 18 : 34 }, () => {
+      const p = trailPoint(r())
+      const side = r() < 0.5 ? -1 : 1
+      return { cx: p.x + side * (1.5 + r() * 3), cz: p.z + (r() - 0.5) * 3, ph: r() * 100, sp: 1.5 + r() * 1.5, h: 0.3 + r() * 0.5 }
+    })
+  }, [look, small])
+  const parts = useMemo(() => {
+    // one wing, reaching out along +x from the body
+    // one wing, reaching out along +x from the body: a rounded forewing and a smaller hindwing
+    const wing = mergeGeometries([
+      new THREE.CircleGeometry(1, 16).scale(0.6, 0.42, 1).translate(0.58, 0.22, 0).rotateX(-Math.PI / 2),
+      new THREE.CircleGeometry(1, 14).scale(0.42, 0.34, 1).translate(0.42, -0.3, 0).rotateX(-Math.PI / 2),
+    ])!
+    // a bee: a plump body in yellow and black bands, a dark head
+    const bee = new THREE.SphereGeometry(1, 14, 10).scale(0.6, 0.62, 1)
+    {
+      const pos = bee.attributes.position
+      const col = new Float32Array(pos.count * 3)
+      const gold = new THREE.Color('#f0b638')
+      const black = new THREE.Color('#2a1f14')
+      for (let v = 0; v < pos.count; v++) {
+        const z = pos.getZ(v)
+        const c = z > 0.62 ? black : Math.sin((z + 1) * Math.PI * 2.2) > 0.2 ? black : gold
+        col.set([c.r, c.g, c.b], v * 3)
+      }
+      bee.setAttribute('color', new THREE.BufferAttribute(col, 3))
+      bee.scale(0.026, 0.026, 0.042)
+    }
+    // its wings: small, see-through, beating fast
+    const beeWing = new THREE.CircleGeometry(1, 12).scale(0.9, 0.45, 1).translate(0.85, 0, 0).rotateX(-Math.PI / 2)
+    // an invisible target that travels with each butterfly: they're small and never still
+    const hit = new THREE.IcosahedronGeometry(1, 0)
+    return { wing, bee, beeWing, hit }
+  }, [])
+  useEffect(() => () => Object.values(parts).forEach((g) => g.dispose()), [parts])
+  const left = useRef<THREE.InstancedMesh>(null)
+  const right = useRef<THREE.InstancedMesh>(null)
+  const beeRef = useRef<THREE.InstancedMesh>(null)
+  const beeLeft = useRef<THREE.InstancedMesh>(null)
+  const beeRight = useRef<THREE.InstancedMesh>(null)
+  // butterflies startled by a tap: index → when
+  const startled = useRef(new Map<number, number>())
+  const clock = useThree((st) => st.clock)
+  // where each one is now (for the sound's direction)
+  const where = useMemo(() => flyers.map(() => new THREE.Vector3()), [flyers])
+  const tmp = useMemo(
+    () => ({ m: new THREE.Matrix4(), w: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1) }),
+    []
+  )
+  useEffect(() => {
+    const c = new THREE.Color()
+    flyers.forEach((f, i) => {
+      c.set(look.wings[f.c])
+      left.current?.setColorAt(i, c)
+      right.current?.setColorAt(i, c)
+    })
+    for (const ref of [left, right]) if (ref.current?.instanceColor) ref.current.instanceColor.needsUpdate = true
+  }, [flyers, look])
+  useFrame(({ clock, camera }) => {
+    const t = motion ? clock.elapsedTime : 0
+    const { m, w, q, e, p, s, one } = tmp
+    flyers.forEach((f, i) => {
+      // startled: off up and away, flapping hard, then drifting back down
+      const since = startled.current.has(i) ? clock.elapsedTime - startled.current.get(i)! : 99
+      if (since > 4) startled.current.delete(i)
+      const fright = since < 4 ? Math.sin(Math.min(since / 4, 1) * Math.PI) : 0
+      const u = t * f.a + f.ph + fright * 1.5
+      const reach = 1 + fright * 1.2
+      p.set(f.cx + Math.sin(u) * f.rx * reach, 0, f.cz + Math.cos(u * 1.3 * (f.b / f.a)) * f.rz * reach)
+      // only the ones near you need moving: the rest are lost in the haze anyway
+      const near = Math.abs(p.z - camera.position.z) < 30
+      p.y = groundHeight(p.x, p.z) + f.h + Math.sin(u * 3.1) * 0.25 + fright * 2.2
+      where[i].copy(p)
+      const dx = Math.cos(u) * f.rx
+      const dz = -Math.sin(u * 1.3 * (f.b / f.a)) * f.rz
+      const flap = motion && near ? Math.sin(t * f.flap * (1 + fright * 1.5) + f.ph) * 0.9 + 0.2 : 0.4
+      s.setScalar(f.size)
+      for (const [ref, dir] of [[left, -1], [right, 1]] as const) {
+        q.setFromEuler(e.set(0, Math.atan2(dx, dz) + Math.PI / 2, 0))
+        m.compose(p, q, s)
+        w.makeRotationZ(flap * dir).multiply(new THREE.Matrix4().makeScale(dir, 1, 1))
+        m.multiply(w)
+        ref.current?.setMatrixAt(i, m)
+      }
+    })
+    bees.forEach((b, i) => {
+      const u = t * b.sp + b.ph
+      p.set(b.cx + Math.sin(u) * 0.6 + Math.sin(u * 7.3) * 0.05, 0, b.cz + Math.sin(u * 1.7) * 0.5 + Math.cos(u * 6.1) * 0.05)
+      p.y = groundHeight(p.x, p.z) + b.h + Math.sin(u * 2.3) * 0.12
+      // facing the way it's going
+      q.setFromEuler(e.set(0, Math.atan2(Math.cos(u), Math.cos(u * 1.7) * 0.85), 0))
+      m.compose(p, q, one)
+      beeRef.current?.setMatrixAt(i, m)
+      const beat = motion ? Math.sin(t * 60 + b.ph) * 0.6 + 0.5 : 0.5
+      for (const [ref, dir] of [[beeLeft, -1], [beeRight, 1]] as const) {
+        m.compose(p.setY(p.y + 0.02), q, s.setScalar(0.035))
+        w.makeRotationZ(beat * dir).multiply(new THREE.Matrix4().makeScale(dir, 1, 1))
+        m.multiply(w)
+        ref.current?.setMatrixAt(i, m)
+        p.setY(p.y - 0.02)
+      }
+    })
+    for (const ref of [left, right, beeRef, beeLeft, beeRight]) if (ref.current) ref.current.instanceMatrix.needsUpdate = true
+  })
+  const tap = (e: ThreeEvent<MouseEvent>) => {
+    const i = e.instanceId
+    if (i === undefined) return
+    e.stopPropagation()
+    audio.wake()
+    // a quick, airy flutter: two high notes, close together
+    const pan = panOf(where[i])
+    const n = 9 + (i % 5)
+    audio.play('opal', noteFor(n), { pan, gain: 0.28 })
+    audio.play('opal', noteFor(n + 2), { pan, gain: 0.22, delay: 0.09 })
+    if (motion) startled.current.set(i, clock.elapsedTime)
+  }
+  return (
+    <>
+      <instancedMesh ref={left} args={[parts.wing, undefined, flyers.length]} frustumCulled={false} onClick={tap} onUpdate={wholeForest}>
+        <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={right} args={[parts.wing, undefined, flyers.length]} frustumCulled={false} onClick={tap} onUpdate={wholeForest}>
+        <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
+      </instancedMesh>
+      {bees.length > 0 && (
+        <>
+          <instancedMesh ref={beeRef} args={[parts.bee, undefined, bees.length]} frustumCulled={false}>
+            <meshLambertMaterial vertexColors />
+          </instancedMesh>
+          <instancedMesh ref={beeLeft} args={[parts.beeWing, undefined, bees.length]} frustumCulled={false}>
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} />
+          </instancedMesh>
+          <instancedMesh ref={beeRight} args={[parts.beeWing, undefined, bees.length]} frustumCulled={false}>
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} />
+          </instancedMesh>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * Taps are only checked against things inside this: worked out once, before anything was
+ * placed, it covered just the middle of the forest (and nothing that moves): so make it all of it.
+ */
+const FOREST_BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0, -50), 200)
+function wholeForest(mesh: THREE.InstancedMesh) {
+  mesh.boundingSphere = FOREST_BOUNDS
+}
+
+/** the lake, still, holding the sky's colour */
+function Lake({ look }: { look: ForestLook }) {
+  return (
+    <mesh position={[LAKE.x, LAKE.level + 0.02, LAKE.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <circleGeometry args={[LAKE.r, 40]} />
+      <meshBasicMaterial color={look.water} />
+    </mesh>
+  )
+}
 
 const FOG_NEAR = 7
 const FOG_FAR = 44
@@ -265,8 +1150,31 @@ function Roots({ palette, small, spots }: { palette: Palette; small: boolean; sp
 }
 
 /** the mycelium, as on the home page: fine wandering threads, glowing nodes, signals running */
-function Hyphae({ small, spots, dark }: { small: boolean; spots: MushroomSpot[]; dark: boolean }) {
-  const network = useMemo(() => growHyphae(spots, small), [spots, small])
+function Hyphae({ small, spots, dark, floorOnly = false }: { small: boolean; spots: MushroomSpot[]; dark: boolean; floorOnly?: boolean }) {
+  const network = useMemo(() => {
+    const n = growHyphae(spots, small)
+    if (!floorOnly) return n
+    // in the open there are no walls: only the threads along the ground stay
+    const low = (a: Float32Array, i: number) => a[i * 3 + 1] - groundHeight(a[i * 3], a[i * 3 + 2]) < 0.3
+    const keep: number[] = []
+    for (let v = 0; v < n.positions.length / 3; v += 2) if (low(n.positions, v) && low(n.positions, v + 1)) keep.push(v, v + 1)
+    const pick = (a: Float32Array, size: number, idx: number[]) => {
+      const out = new Float32Array(idx.length * size)
+      idx.forEach((v, k) => out.set(a.subarray(v * size, v * size + size), k * size))
+      return out
+    }
+    const nodes: number[] = []
+    for (let v = 0; v < n.nodePositions.length / 3; v++) if (low(n.nodePositions, v)) nodes.push(v)
+    return {
+      ...n,
+      positions: pick(n.positions, 3, keep),
+      births: pick(n.births, 1, keep),
+      depths: pick(n.depths, 1, keep),
+      nodePositions: pick(n.nodePositions, 3, nodes),
+      nodeBirths: pick(n.nodeBirths, 1, nodes),
+      nodeDepths: pick(n.nodeDepths, 1, nodes),
+    }
+  }, [spots, small, floorOnly])
   const lines = useMemo(() => {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(network.positions, 3))
@@ -899,24 +1807,20 @@ function ProjectMushroom({
   return (
     <group position={spot.position} rotation={spot.lean} scale={spot.height}>
       <group ref={inner}>
-        <mesh geometry={geometry}>
+        {/* taken hold of by touching the sculpture itself: a click beside it stays quiet */}
+        <mesh
+          geometry={geometry}
+          onPointerDown={onGrab}
+          onPointerOver={(e) => {
+            if (e.pointerType !== 'mouse') return
+            e.stopPropagation()
+            onHover(true)
+          }}
+          onPointerOut={() => onHover(false)}
+        >
           <meshMatcapMaterial ref={material} matcap={map} color={base} onBeforeCompile={onBeforeCompile} />
         </mesh>
       </group>
-      {/* a generous, invisible target, so it's easy to tap */}
-      <mesh
-        position-y={0.5}
-        onPointerDown={onGrab}
-        onPointerOver={(e) => {
-          if (e.pointerType !== 'mouse') return
-          e.stopPropagation()
-          onHover(true)
-        }}
-        onPointerOut={() => onHover(false)}
-      >
-        <cylinderGeometry args={[0.55, 0.55, 1.2, 10]} />
-        <meshBasicMaterial colorWrite={false} depthWrite={false} />
-      </mesh>
       {hovered && (
         <Html position={[0, 1.25, 0]} center style={{ pointerEvents: 'none' }}>
           <span className="whitespace-nowrap rounded-full bg-[var(--background)] px-3 py-1 font-mono text-xs tracking-wide text-foreground shadow">
@@ -951,10 +1855,8 @@ function LittleMushrooms({
     [little]
   )
   const refs = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)]
-  const hits = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)]
   // a simple can for each, so a tap is cheap to test
-  const hitGeometry = useMemo(() => new THREE.CylinderGeometry(0.6, 0.6, 1.2, 8).translate(0, 0.6, 0), [])
-  useEffect(() => () => hitGeometry.dispose(), [hitGeometry])
+  // a touch wider than the mushroom itself: a fingertip can find it, a click beside it doesn't
   // the ones wobbling after a tap
   const wobbling = useRef<{ k: number; i: number; at: number }[]>([])
   const tmp = useRef({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), s: new THREE.Vector3() })
@@ -970,19 +1872,10 @@ function LittleMushrooms({
   useEffect(() => {
     groups.forEach((group, k) => {
       const mesh = refs[k].current
-      const hit = hits[k].current
-      if (!mesh || !hit) return
-      const { m, q, e, s } = tmp.current
-      group.items.forEach((it, i) => {
-        place(k, i, 0)
-        q.setFromEuler(e.set(0, it.rotation, 0))
-        // the target is a little bigger than the mushroom: they're small
-        hit.setMatrixAt(i, m.compose(it.position, q, s.setScalar(Math.max(it.scale * 1.4, 0.4))))
-      })
+      if (!mesh) return
+      group.items.forEach((_, i) => place(k, i, 0))
       mesh.instanceMatrix.needsUpdate = true
       mesh.computeBoundingSphere()
-      hit.instanceMatrix.needsUpdate = true
-      hit.computeBoundingSphere()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups])
@@ -1020,11 +1913,9 @@ function LittleMushrooms({
     <>
       {groups.map((group, k) => (
         <group key={group.look}>
-          <instancedMesh ref={refs[k]} args={[geometry, undefined, group.items.length]}>
+          {/* the tap lands on the mushroom itself: a click beside it stays quiet */}
+          <instancedMesh ref={refs[k]} args={[geometry, undefined, group.items.length]} onClick={tap(k)}>
             <meshMatcapMaterial matcap={matcap(group.look, dark, small ? 128 : 256)} color={dark ? '#cfc6bd' : '#ffffff'} />
-          </instancedMesh>
-          <instancedMesh ref={hits[k]} args={[hitGeometry, undefined, group.items.length]} onClick={tap(k)}>
-            <meshBasicMaterial colorWrite={false} depthWrite={false} />
           </instancedMesh>
         </group>
       ))}
@@ -1738,13 +2629,18 @@ function StudioWall({ studio, dark, motion }: { studio: StudioInfo; dark: boolea
       <mesh
         position={place.center}
         rotation-y={place.face}
+        // a link only once you've arrived at it, never from down the walk
         onClick={(e) => {
+          if (e.camera.position.distanceTo(place.center) > 14) return
+          // and only if nothing tappable stands in front of it
+          if (e.intersections[0] && e.intersections[0].distance < e.distance - 0.01) return
           e.stopPropagation()
           document.body.style.cursor = ''
           window.location.assign('/about')
         }}
         // it's a link: the cursor says so
         onPointerOver={(e) => {
+          if (e.camera.position.distanceTo(place.center) > 14) return
           e.stopPropagation()
           document.body.style.cursor = 'pointer'
         }}
@@ -2006,6 +2902,7 @@ function Forest({
   selected,
   studio,
   onTap,
+  forest = false,
 }: {
   projects: Project[]
   walkRef: RefObject<number>
@@ -2015,10 +2912,12 @@ function Forest({
   selected: number | null
   studio: StudioInfo
   onTap: (i: number) => void
+  forest?: boolean
 }) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme !== 'light'
-  const palette = PALETTES[dark ? 'dark' : 'light']
+  const look = FOREST[dark ? 'dark' : 'light']
+  const palette = useMemo(() => (forest ? { ...PALETTES[dark ? 'dark' : 'light'], ...look } : PALETTES[dark ? 'dark' : 'light']), [forest, dark, look])
   const geometry = useMushroomGeometry()
   const spots = useMemo(() => projectMushrooms(projects.length), [projects.length])
   const edges = useMemo(() => networkEdges(spots), [spots])
@@ -2203,9 +3102,25 @@ function Forest({
       <hemisphereLight args={[palette.hemiSky, palette.hemiGround, palette.hemi]} />
       <directionalLight position={[-30, 18, 10]} color={palette.sun} intensity={palette.sunIntensity} />
       <Ground palette={palette} small={small} />
-      <Cave palette={palette} small={small} spots={spots} />
-      <Hyphae small={small} spots={spots} dark={dark} />
-      <Roots palette={palette} small={small} spots={spots} />
+      {forest ? (
+        <>
+          <Sky look={look} />
+          <Trees look={look} small={small} spots={spots} />
+          <Lake look={look} />
+          <River look={look} motion={motion} />
+          <Grass look={look} small={small} spots={spots} motion={motion} />
+          {(['anemone', 'primrose', 'bell', 'foxglove', 'forget'] as const).map((kind) => (
+            <Flowers key={kind} kind={kind} look={look} small={small} spots={spots} audio={audio} panOf={panOf} motion={motion} />
+          ))}
+          <Insects look={look} small={small} motion={motion} audio={audio} panOf={panOf} />
+        </>
+      ) : (
+        <>
+          <Cave palette={palette} small={small} spots={spots} />
+          <Roots palette={palette} small={small} spots={spots} />
+        </>
+      )}
+      <Hyphae small={small} spots={spots} dark={dark} floorOnly={forest} />
       <Plinths palette={palette} spots={spots} />
       <Network spots={spots} edges={edges} pulses={pulses} palette={palette} />
       {spots.map((s, i) => (
@@ -2291,6 +3206,8 @@ export default function ForestScene({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
+  // TRY: ?setting=forest shows the walk above ground instead of in the cave
+  const [forest] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('setting') === 'forest')
   const covered = useOverlayOpen()
   const [small] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
   const [motion] = useState(
@@ -2312,6 +3229,8 @@ export default function ForestScene({
         dpr={[1, small ? 1.5 : 2]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [0, 1.6, 6], fov: 60, near: 0.1, far: 140 }}
+        // only what's within reach answers a tap: nothing far off in the fog, behind the trees
+        raycaster={{ far: 20 }}
       >
         <Forest
           projects={projects}
@@ -2322,6 +3241,7 @@ export default function ForestScene({
           selected={selected}
           studio={studio}
           onTap={onTap}
+          forest={forest}
         />
       </Canvas>
     </div>

@@ -331,6 +331,9 @@ export class ForestAudio extends Synth {
 
   // ------------------------------------------------------------ the forest
 
+  /** TRY: above ground (?setting=forest): birds, a breeze and the river instead of the cave */
+  outdoors = false
+
   setAmbient(on: boolean, lake: { x: number; y: number; z: number }) {
     if (!on) {
       this.ambience?.stop()
@@ -343,6 +346,11 @@ export class ForestAudio extends Synth {
     const nodes: AudioScheduledSourceNode[] = []
     const timers: number[] = []
     const { bus, stop } = this.fadingBus(nodes, timers)
+    if (this.outdoors) {
+      this.outside(bus, lake, nodes, timers)
+      this.ambience = { stop }
+      return
+    }
 
     // the cave's own hum: a low rumble from deep in the rock, and the air moving through
     const rumble = this.noiseLoop('lowpass', 130, 0.7, 0.3, bus, nodes)
@@ -399,6 +407,67 @@ export class ForestAudio extends Synth {
     timers.push(window.setTimeout(knock, 5000))
 
     this.ambience = { stop }
+  }
+
+  /** the forest by day: a soft breeze through the leaves, the river, and birds calling about */
+  private outside(bus: AudioNode, lake: { x: number; y: number; z: number }, nodes: AudioScheduledSourceNode[], timers: number[]) {
+    const ctx = this.ctx!
+    // the breeze: airy noise that swells and settles
+    const breeze = this.noiseLoop('bandpass', 1300, 0.5, 0.05, bus, nodes)
+    this.lfo(0.07, 0.035, breeze.gain.gain, nodes)
+    const low = this.noiseLoop('lowpass', 260, 0.7, 0.05, bus, nodes)
+    this.lfo(0.05, 0.03, low.gain.gain, nodes)
+
+    // the river and the pond, babbling from where they are
+    const panner = ctx.createPanner()
+    panner.panningModel = 'equalpower'
+    panner.distanceModel = 'inverse'
+    panner.refDistance = 6
+    panner.rolloffFactor = 1
+    if (panner.positionX) {
+      panner.positionX.value = lake.x
+      panner.positionY.value = lake.y
+      panner.positionZ.value = lake.z
+    } else panner.setPosition(lake.x, lake.y, lake.z)
+    panner.connect(bus)
+    this.water = panner
+    const babble = this.noiseLoop('bandpass', 1100, 1.4, 0.07, panner, nodes)
+    this.lfo(0.9, 0.025, babble.gain.gain, nodes)
+    this.noiseLoop('bandpass', 2400, 2, 0.025, panner, nodes)
+
+    // birds: a few kinds, each with its own little phrase, from here and there
+    const songs: ((out: AudioNode, t: number) => void)[] = [
+      // a quick rising chirp, two or three times
+      (out, t) => {
+        const n = 2 + Math.floor(Math.random() * 2)
+        const f = 2600 + Math.random() * 900
+        for (let k = 0; k < n; k++) {
+          const at = t + k * 0.13
+          const o = this.tone('sine', f, out, at, 0.005, 0.12, 0.08)
+          o.frequency.setValueAtTime(f * 0.8, at)
+          o.frequency.exponentialRampToValueAtTime(f * 1.25, at + 0.07)
+        }
+      },
+      // a falling whistle, like a wood pigeon's sigh, soft and low
+      (out, t) => {
+        const f = 1400 + Math.random() * 400
+        const o = this.tone('sine', f, out, t, 0.04, 0.09, 0.6)
+        o.frequency.setValueAtTime(f, t)
+        o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.55)
+      },
+      // a trill
+      (out, t) => {
+        const f = 3200 + Math.random() * 800
+        for (let k = 0; k < 7; k++) this.tone('sine', f * (k % 2 ? 1.08 : 1), out, t + k * 0.045, 0.003, 0.06, 0.04)
+      },
+    ]
+    const bird = () => {
+      const t = ctx.currentTime + 0.02
+      const song = songs[Math.floor(Math.random() * songs.length)]
+      song(this.out(Math.random() * 1.6 - 0.8, 0.35 + Math.random() * 0.3, 1.8), t)
+      timers.push(window.setTimeout(bird, 1800 + Math.random() * 4800))
+    }
+    timers.push(window.setTimeout(bird, 900))
   }
 
   /** where the listener stands and faces, so the lake sounds from the right place */
