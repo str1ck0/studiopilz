@@ -102,12 +102,27 @@ class PlainRedis implements Redis {
 
 let redis: Redis | null = null;
 
+/** An Upstash variable, by its plain name or with a prefix: Vercel's Upstash integration names them
+ *  KV_REST_API_*, or MUSHI_CLUB_KV_REST_API_* with a custom prefix; Upstash's own console,
+ *  UPSTASH_REDIS_REST_*. */
+function upstashVariable(...names: string[]): string | undefined {
+  for (const name of names) if (process.env[name]) return process.env[name];
+  for (const name of names) {
+    const key = Object.keys(process.env).sort().find((k) => k.endsWith(`_${name}`) && process.env[k]);
+    if (key) return process.env[key];
+  }
+  return undefined;
+}
+
+export function upstashToken(): string | undefined {
+  return upstashVariable("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN");
+}
+
 export function getRedis(): Redis {
   if (redis) return redis;
   const local = process.env.MUSHI_REDIS_URL;
-  // Vercel's Upstash integration names them KV_REST_API_*; Upstash's own console, UPSTASH_REDIS_REST_*
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = upstashVariable("KV_REST_API_URL", "UPSTASH_REDIS_REST_URL");
+  const token = upstashToken();
   if (local) redis = new PlainRedis(local);
   else if (url && token) redis = new UpstashRest(url, token);
   else throw new Error("Mushi Club: no database. Add Upstash Redis to the project, or set MUSHI_REDIS_URL");

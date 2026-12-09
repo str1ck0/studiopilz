@@ -4,10 +4,11 @@
 // nothing to set up. Resetting that key in Upstash makes every code stop working.
 // Tokens say "this browser typed NAME's code", for a while.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { upstashToken } from "./redis";
 import { TOKEN_SECONDS } from "./rules";
 
 function secret(): string {
-  const value = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  const value = upstashToken();
   if (value) return value;
   if (process.env.MUSHI_REDIS_URL) return "mushi-club-local-development"; // A Redis on this computer
   throw new Error("Mushi Club: connect Upstash Redis to the project");
