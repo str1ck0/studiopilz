@@ -1,0 +1,858 @@
+<html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+
+print("""
+Loading Mushi Club from mushi-club.apk
+    Pygbag Version : 0.9.3
+    Template Version : 0.9.3
+    Python  : 3.12
+    CDN URL : https://pygame-web.github.io/cdn/0.9.3/
+    Screen  : 1280x720
+    Title   : Mushi Club
+    Folder  : mushi-club
+    Authors : pgw
+    SPDX-License-Identifier: cookiecutter.spdx
+
+""")
+
+import sys
+import asyncio
+import platform
+import json
+from pathlib import Path
+
+# do not rename
+async def custom_site():
+    import embed
+    platform.document.body.style.background = "#000000"
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+
+    bundle = "mushi-club"
+
+    # the C or js loader could do that but be explicit.
+    appdir = Path(f"/data/data/{bundle}") # /data/data/mushi-club
+    appdir.mkdir()
+
+
+    # unpack filesystem from compressed archive into work dir
+    if platform.window.location.host.find('.itch.zone')>0:
+        import zipfile
+        async with platform.fopen("mushi-club.apk", "rb") as archive:
+            with zipfile.ZipFile(archive) as zip_ref:
+                zip_ref.extractall(appdir.as_posix())
+    else:
+        import tarfile
+        async with platform.fopen("mushi-club.tar.gz", "rb") as archive:
+            tar = tarfile.open(fileobj=archive, mode="r:gz")
+            tar.extractall(path=appdir.as_posix(), filter='tar')
+            tar.close()
+
+    # preloader will change to work dir and prepend it to sys.path
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+
+    # wait preloading complete : that includes images and wasm compilation of bundled modules
+    while embed.counter()<0:
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # TODO: test for window.webkitAudioContext and block aio loop until gesture if accessing media manager play
+    # before a gesture is recorded ( touch or click )
+
+    # test/wait user media interaction
+    if not platform.window.MM.UME:
+
+        # now that apk is mounted we have access to font cache
+        # but we need to fill __file__ that is not yet set
+        __import__(__name__).__file__ = main
+
+        # now make a prompt
+        msg  = "CLICK TO START"
+        platform.window.infobox.innerText = msg
+        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
+
+        while not platform.window.MM.UME:
+            await asyncio.sleep(.1)
+
+    # start async top level machinery if not started and add a console in any case if requested.
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+
+    # now that apk is mounted we have access to font cache
+    # but we need to fill __file__/__name__ that are not yet set
+    __import__(__name__).__file__ = main
+
+
+    def ui_callback(pkg):
+        platform.window.infobox.innerText = f"installing {pkg}"
+
+    await shell.source(main, callback=ui_callback)
+
+    # if you don't reach that step
+    # your main.py has an infinite sync loop somewhere !
+
+    platform.window.infobox.style.display = "none"
+    platform.window.config.gui_divider = 1
+    platform.window.window_resize()
+    print("default.tmpl: done")
+
+    shell.interactive()
+
+asyncio.run( custom_site() )
+
+
+
+
+
+
+
+
+
+
+
+
+# BEGIN BLOCK
+#
+# now this is the html part you can (and should) customize
+# It is not mandatory : pygame-script when it reads the first line (also called
+# shebang ) of above code create absolute minimal widget set
+# required for running with default rules
+#
+# do not alter that comment block it is separating python code from html code
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+//
+//
+//
+//
+//
+//
+//
+
+    {%- if cookiecutter.comment != "" -%}
+{{cookiecutter.comment}}
+    {% endif %}
+
+--><script type="application/javascript">
+// END BLOCK
+
+
+
+// this dict is available under PyConfig.config from __main__
+
+config = {
+    xtermjs : "1" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 0,
+    gui_divider : 2,
+    ume_block : 1,
+    can_close : 0,
+    archive : "mushi-club",
+    gui_debug : 2,
+    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
+    autorun : 0,
+    PYBUILD : "3.12",
+    fb_ar   :  1.3333,
+    fb_width : "1280",
+    fb_height : "720"
+}
+
+function show_infobox() {
+    infobox.style.display = "block";
+
+    // Measure box
+    const w = infobox.offsetWidth;
+    const h = infobox.offsetHeight;
+
+    // Center in viewport
+    const left = (window.innerWidth - w) / 2;
+    const top = (window.innerHeight - h) / 2;
+
+    infobox.style.left = left + "px";
+    infobox.style.top = top + "px";
+}
+
+</script>
+
+    <title>Mushi Club</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+
+
+    <base href="/mushi-club/">
+    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+
+    <style>
+        #status {
+            display: inline-block;
+            vertical-align: top;
+            margin-top: 20px;
+            margin-left: 30px;
+            font-weight: bold;
+            color: #fff6d8;
+            font-family: monospace;
+        }
+
+        #progress {
+            height: 20px;
+            width: 300px;
+        }
+
+        #infobox {
+            position: fixed; /* center relative to viewport */
+            background: #fff6d8;
+            color: #2a2238;
+            font-family: monospace;
+            font-weight: bold;
+            letter-spacing: 0.15em;
+            padding: 14px 28px;
+            border: 3px solid #2a2238;
+            cursor: pointer;
+ /*           display: none; */
+            z-index: 999999;
+        }
+        div.emscripten { text-align: center; }
+        /* The controls, under the game: on the web there's no joystick to explain them */
+        #keys {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 10px;
+            z-index: 10;
+            text-align: center;
+            font-family: monospace;
+            font-size: 12px;
+            letter-spacing: 0.12em;
+            color: #8a8299;
+            pointer-events: none;
+        }
+        /* Full screen on and off, in the top right corner. Hidden where the browser can't
+           (iPhones: there, Add to Home Screen opens it full screen) */
+        #fullscreen {
+            display: none;
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 30;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            background: transparent;
+            color: #8a8299;
+            border: 2px solid #8a8299;
+            font: bold 20px monospace;
+            line-height: 34px;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        #fullscreen:hover { opacity: 1; }
+        body.can-fullscreen #fullscreen { display: block; }
+        /* The touch controller, like the festival's EG2013: a stick, and a keypad with two pink
+           keys (OK and BACK) around the 0. Only on touch screens; layoutPad() places it */
+        #pad {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            font-family: monospace;
+            font-weight: bold;
+            color: #342c42;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body.touch #pad { display: block; }
+        body.touch #keys { display: none; }
+        body.touch { touch-action: none; overscroll-behavior: none; }
+        #pad .part {
+            position: absolute;
+            pointer-events: auto;
+            touch-action: none;
+        }
+        #stick {
+            width: var(--stick);
+            height: var(--stick);
+            border-radius: 50%;
+            background: #f0eade;
+            border: 4px solid #342c42;
+            box-sizing: border-box;
+        }
+        #stick .arrow {
+            position: absolute;
+            font-size: calc(var(--stick) * 0.13);
+            line-height: 1;
+            transform: translate(-50%, -50%);
+            opacity: 0.55;
+        }
+        #stick .arrow.on { opacity: 1; color: #f27ca0; }
+        #knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 38%;
+            height: 38%;
+            border-radius: 50%;
+            background: #c8bfe0;
+            border: 4px solid #342c42;
+            box-sizing: border-box;
+            transform: translate(-50%, -50%);
+            transition: transform 40ms;
+        }
+        #knob[data-dir="up"] { transform: translate(-50%, -85%); }
+        #knob[data-dir="down"] { transform: translate(-50%, -15%); }
+        #knob[data-dir="left"] { transform: translate(-85%, -50%); }
+        #knob[data-dir="right"] { transform: translate(-15%, -50%); }
+        #keypad {
+            display: grid;
+            grid-template-columns: repeat(3, var(--key));
+            gap: var(--gap);
+        }
+        #keypad button {
+            width: var(--key);
+            height: calc(var(--key) * 0.8);
+            margin: 0;
+            padding: 0;
+            border: 3px solid #342c42;
+            border-radius: 10px;
+            background: #f0eade;
+            color: #342c42;
+            font: inherit;
+            font-size: calc(var(--key) * 0.34);
+            line-height: 1;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 #342c42;
+        }
+        #keypad button small {
+            font-size: calc(var(--key) * 0.15);
+            letter-spacing: 0.05em;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        #keypad button.pink { background: #f27ca0; font-size: calc(var(--key) * 0.24); }
+        #keypad button.down { transform: translateY(3px); box-shadow: none; filter: brightness(0.9); }
+
+        div.emscripten_border { border: 1px solid black; }
+        div.thick_border { border: 4px solid black; }
+
+        /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
+        /* average size of droid screen 470dp x 320dp  */
+        canvas.emscripten {
+            border: 0px none;
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            image-rendering: pixelated; /* The pixel art stays sharp, scaled up */
+            image-rendering: crisp-edges;
+            outline: none;
+
+            padding: 0;
+            margin: 0 auto;
+
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        body {
+            font-family: arial;
+            margin: 0;
+            padding: none;
+            overflow: hidden; /* The arrow keys play, never scroll */
+            background-color: #000000;
+        }
+
+        .topright{
+           position:absolute;
+           top:0px;
+           right:0px;
+        }
+
+        .bottomright {
+            position:absolute;
+            top: 40%;
+            right: 0px;
+        }
+
+        .center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .trinfo{
+           position: relative;
+           right: 0px;
+           border: 1px solid black;
+        }
+
+        .framed{
+           position: relative;
+           top: 150px;
+           right: 10px;
+           border: 1px solid black;
+        }
+    </style>
+
+    <script>
+/*
+        if (navigator.serviceWorker)
+            navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
+        else
+            console.warn("Service workers not supported")
+*/
+    </script>
+
+    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
+
+</head>
+
+<body>
+
+    <div id="transfer" align=center>
+<!--        <div class="spinner" id='spinner'></div> -->
+        <div class="emscripten" id="status">Downloading...</div>
+        <div class="emscripten">
+            <progress value="0" max="100" id="progress"></progress>
+        </div>
+    </div>
+
+
+
+    <button id="fullscreen" type="button" tabindex="-1" title="Full screen">&#x26F6;</button>
+
+    <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
+
+    <div id="pad">
+        <div id="stick" class="part">
+            <span class="arrow" data-dir="up" style="left:50%;top:14%">&#9650;</span>
+            <span class="arrow" data-dir="down" style="left:50%;top:86%">&#9660;</span>
+            <span class="arrow" data-dir="left" style="left:14%;top:50%">&#9664;</span>
+            <span class="arrow" data-dir="right" style="left:86%;top:50%">&#9654;</span>
+            <div id="knob"></div>
+        </div>
+        <div id="keypad" class="part">
+            <button data-key="ok" class="pink">OK</button>
+            <button data-key="0">0<small>SPACE</small></button>
+            <button data-key="back" class="pink">BACK</button>
+            <button data-key="1">1<small>ABC</small></button>
+            <button data-key="2">2<small>DEF</small></button>
+            <button data-key="3">3<small>GHI</small></button>
+            <button data-key="4">4<small>JKL</small></button>
+            <button data-key="5">5<small>MNO</small></button>
+            <button data-key="6">6<small>PQRS</small></button>
+            <button data-key="7">7<small>TUV</small></button>
+            <button data-key="8">8<small>WXYZ</small></button>
+            <button data-key="9">9<small>.,!?&hearts;</small></button>
+        </div>
+    </div>
+
+    <canvas class="emscripten" id="canvas"
+width="1px"
+height="1px"
+    oncontextmenu="event.preventDefault()" tabindex=1>
+    </canvas>
+
+    <canvas class="emscripten" id="canvas3d"
+width="1280px"
+height="720px"
+    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
+    </canvas>
+
+    <div id="infobox">CLICK OR TAP TO START</div>
+    <script>
+        // Full screen: the start click or tap turns it on, and the corner button switches it
+        window.mushiFullscreen = (function () {
+            const root = document.documentElement;
+            const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            const current = () => document.fullscreenElement || document.webkitFullscreenElement;
+            if (enter) document.addEventListener("DOMContentLoaded", () => document.body.classList.add("can-fullscreen"));
+            function on() {
+                if (!enter || current()) return;
+                try {
+                    const result = enter.call(root, { navigationUI: "hide" });
+                    if (result && result.catch) result.catch(() => {});
+                } catch (error) {}
+            }
+            function toggle() {
+                if (!current()) return on();
+                try {
+                    const result = exit.call(document);
+                    if (result && result.catch) result.catch(() => {});
+                } catch (error) {}
+            }
+            return { on, toggle };
+        })();
+        // Browsers allow full screen only from a finished tap or click, or a key: not touchstart
+        (function () {
+            const types = ["pointerup", "keydown", "click"];
+            const once = (event) => {
+                for (const type of types) window.removeEventListener(type, once, true);
+                if (!(event.target && event.target.id === "fullscreen")) window.mushiFullscreen.on();
+            };
+            for (const type of types) window.addEventListener(type, once, true);
+        })();
+        // pygbag waits for a click or tap before it loads anything, so say so first
+        (function () {
+            const started = (event) => {
+                const box = document.getElementById("infobox");
+                if (box.innerText.indexOf("START") >= 0) box.innerText = "LOADING, PLEASE WAIT ...";
+                for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, started, true);
+            };
+            for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, started, true);
+        })();
+    </script>
+
+    <div id=html></div>
+
+    <div id=crt  class=bottomright >
+
+        <div id="system" hidden>
+            <div class="button-container">
+                <button id="aiostop" disabled>AIO ⏏︎</button>
+                <button id="aiopaused_true" disabled>AIO ■</button>
+                <button id="aiopaused_false" disabled>AIO ▶</button>
+                <button id="pygame_mixer_music_pause" disabled>Music ■</button>
+            </div>
+
+            <div class="button-container">
+                <div id=load_min>min</div>
+                <div id=load_avg>avg</div>
+                <div id=load_max>max</div>
+              <button id="load_rst" disabled>RESET</button>
+            </div>
+
+            <div id="level">(battery level unknown)</div>
+            <div id="stateBattery">(charging state unknown)</div>
+
+        </div>
+
+        <div id=box class="emscripten_border" hidden=true>
+
+            <div id="info" class="trinfo"></div>
+
+            <iframe id="iframe" class="framed" name="iframe"
+width="470px" height="90%"
+allowtransparency="true"
+style="z-index: 10;"
+style="background: #FFFFFF;"
+frameborder="1"
+                allowfullscreen="true"
+                webkitallowfullscreen="true"
+                msallowfullscreen="true"
+                mozallowfullscreen="true"
+                sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
+                allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
+                src="https://pygame-web.github.io/cdn/0.9.3/empty.html"
+                scrolling="yes">
+            </iframe>
+        </div>
+
+    </div>
+
+
+    <div id="dlg" hidden>
+        <input type="file" id="dlg_multifile" multiple accept="image/*">
+        <label for="dlg_multifile">Select files</label>
+    </div>
+
+    <div id="pyconsole">
+        <div id="terminal" tabIndex=1 align="left"></div>
+    </div>
+
+    <script type="application/javascript">
+
+    globalThis.__canvas_resized = (self, ecw, ech) => {
+        console.warn("TODO: panda3d canvas monitor", self, ecw, ech)
+    }
+
+    async function custom_onload(debug_hidden) {
+        // this is called before anything python is loaded
+        // make your js customization here
+        console.log(__FILE__, "custom_onload")
+
+        pyconsole.hidden = debug_hidden
+        system.hidden = debug_hidden
+        transfer.hidden = debug_hidden
+        info.hidden = debug_hidden
+        box.hidden =  debug_hidden
+
+        show_infobox()
+    }
+
+    function custom_prerun(){
+        // no python main and no (MEMFS + VFS) yet.
+        console.log(__FILE__, "custom_prerun")
+
+    }
+
+    function custom_postrun(){
+        // python main and no VFS filesystem yet.
+        console.log(__FILE__, "custom_postrun")
+
+    }
+
+    function debug() {
+        // allow to gain access to dev tools from js console
+        // but only on desktop. difficult to reach when in iframe
+        python.config.debug = true
+        custom_onload(false)
+        Module.PyRun_SimpleString("shell.uptime()")
+        window_resize()
+    }
+
+    function info_inline(data){
+        document.getElementById("info").innerHTML = data
+    }
+
+    function info_online(url) {
+        // display info about current APK
+        fetch( url /*, options */)
+            .then((response) => response.text())
+            .then((html) => {
+                info_inline(html);
+        })
+        .catch((error) => {
+            console.warn(error);
+        });
+    }
+
+    function frame_online(url) {
+        window.frames["iframe"].location = url;
+    }
+
+    // The online club (the game's online.py and web.py): requests to the website's server, for Python,
+    // which can only pass strings and has no promises to wait on. Answers are JSON strings,
+    // {"status": 200, "body": "..."}, or {"error": "offline"} with no connection.
+    window.mushiClub = {
+        answers: {},
+        next: 1,
+        // Waits for the answer, for the moments that need one, like checking a code
+        call(method, path, body) {
+            const request = new XMLHttpRequest();
+            try {
+                request.open(method, path, false);
+                request.setRequestHeader("Content-Type", "application/json");
+                request.send(body || null);
+            } catch (error) {
+                return JSON.stringify({ error: "offline" });
+            }
+            if (request.status === 0) return JSON.stringify({ error: "offline" });
+            return JSON.stringify({ status: request.status, body: request.responseText });
+        },
+        // Doesn't wait: take(id) gives "" until the answer is in
+        send(method, path, body) {
+            const id = this.next++;
+            this.answers[id] = "";
+            fetch(path, { method, body: body || undefined, headers: { "Content-Type": "application/json" },
+                          keepalive: (body || "").length < 60000 })
+                .then((response) => response.text().then((text) => {
+                    this.answers[id] = JSON.stringify({ status: response.status, body: text });
+                }))
+                .catch(() => { this.answers[id] = JSON.stringify({ error: "offline" }); });
+            return id;
+        },
+        take(id) {
+            const answer = this.answers[id] || "";
+            if (answer) delete this.answers[id];
+            return answer;
+        },
+        // The touch controller's presses since the last frame, "+ok,-ok,+up", for web.Bridge
+        pressed: [],
+        touches() {
+            const text = this.pressed.join(",");
+            this.pressed = [];
+            return text;
+        },
+    };
+
+    // The touch controller. Each control goes down and up like a key, so that a held stick
+    // stays held for the games; the game reads them through mushiClub.touches().
+    (function () {
+        const pad = document.getElementById("pad");
+        const stick = document.getElementById("stick");
+        const knob = document.getElementById("knob");
+        const keypad = document.getElementById("keypad");
+        const held = new Set();
+
+        function press(key) {
+            if (held.has(key)) return;
+            held.add(key);
+            window.mushiClub.pressed.push("+" + key);
+            if (navigator.vibrate) navigator.vibrate(8);
+        }
+        function release(key) {
+            if (!held.delete(key)) return;
+            window.mushiClub.pressed.push("-" + key);
+        }
+
+        // The stick: wherever the thumb is, away from the middle, is the direction
+        let direction = null;
+        let stickPointer = null;
+        function directionAt(event) {
+            const box = stick.getBoundingClientRect();
+            const dx = event.clientX - (box.left + box.width / 2);
+            const dy = event.clientY - (box.top + box.height / 2);
+            if (Math.hypot(dx, dy) < box.width * 0.12) return null;
+            if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
+            return dy > 0 ? "down" : "up";
+        }
+        function point(next) {
+            if (next === direction) return;
+            if (direction) release(direction);
+            direction = next;
+            if (next) press(next);
+            knob.dataset.dir = next || "";
+            stick.querySelectorAll(".arrow").forEach((arrow) => arrow.classList.toggle("on", arrow.dataset.dir === next));
+        }
+        stick.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            stick.setPointerCapture(event.pointerId);
+            stickPointer = event.pointerId;
+            point(directionAt(event));
+        });
+        stick.addEventListener("pointermove", (event) => {
+            if (event.pointerId === stickPointer) point(directionAt(event));
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+            stick.addEventListener(type, (event) => {
+                if (event.pointerId !== stickPointer) return;
+                stickPointer = null;
+                point(null);
+            });
+        }
+
+        // The keypad
+        keypad.querySelectorAll("button").forEach((button) => {
+            const key = button.dataset.key;
+            button.addEventListener("pointerdown", (event) => {
+                event.preventDefault();
+                button.setPointerCapture(event.pointerId);
+                button.classList.add("down");
+                press(key);
+            });
+            for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+                button.addEventListener(type, () => {
+                    button.classList.remove("down");
+                    release(key);
+                });
+            }
+            button.addEventListener("contextmenu", (event) => event.preventDefault());
+        });
+
+        // Nothing stays held down while the page is away
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                point(null);
+                [...held].forEach(release);
+            }
+        });
+
+        // Where everything goes: upright, the game on top and the controller under it; on its
+        // side, the game in the middle with the stick on the left and the keys on the right. The
+        // game shrinks if it must, to leave the controller room. pygbag places the canvas again
+        // on every resize, so this runs after it, and now and then.
+        function px(n) { return Math.round(n) + "px"; }
+        function place(canvas, want) {
+            for (const [name, value] of Object.entries(want)) {
+                if (canvas.style[name] !== value) canvas.style[name] = value;
+            }
+        }
+        function layoutPad() {
+            const canvas = document.getElementById("canvas");
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            if (!document.body.classList.contains("touch")) {
+                // Without the controller the game fills the window, stretched like on the
+                // festival's TV, above a strip for the keys
+                const keys = document.getElementById("keys");
+                const strip = keys.offsetHeight ? keys.offsetHeight + 16 : 0;
+                place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
+                                width: px(w), height: px(h - strip), left: "0px", top: "0px" });
+                return;
+            }
+            const gap = Math.max(6, Math.min(w, h) * 0.02);
+            let gw, gh, gx, gy;
+            if (h >= w) {
+                gh = Math.min(w * 0.75, h * 0.5);
+                gw = gh / 0.75;
+                gx = (w - gw) / 2;
+                gy = 0;
+                const below = h - gh;
+                const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.2, 76);
+                const stickSize = Math.min(w * 0.4, below * 0.62, 230);
+                pad.style.setProperty("--key", px(key));
+                pad.style.setProperty("--gap", px(gap));
+                pad.style.setProperty("--stick", px(stickSize));
+                const middle = gh + below / 2;
+                stick.style.left = px(w * 0.26 - stickSize / 2);
+                stick.style.top = px(middle - stickSize / 2);
+                keypad.style.left = px(w * 0.74 - (3 * key + 2 * gap) / 2);
+                keypad.style.top = px(middle - (4 * key * 0.8 + 3 * gap) / 2);
+            } else {
+                const side = Math.min(w * 0.22, 260);
+                gh = Math.min(h, (w - 2 * side) * 0.75);
+                gw = gh / 0.75;
+                gx = (w - gw) / 2;
+                gy = (h - gh) / 2;
+                const room = (w - gw) / 2 - 2 * gap;
+                const key = Math.min((room - 2 * gap) / 3, h / 5.4, 70);
+                const stickSize = Math.min(room, h * 0.6, 220);
+                pad.style.setProperty("--key", px(key));
+                pad.style.setProperty("--gap", px(gap));
+                pad.style.setProperty("--stick", px(stickSize));
+                stick.style.left = px(gx / 2 - stickSize / 2);
+                stick.style.top = px(h * 0.55 - stickSize / 2);
+                keypad.style.left = px(gx + gw + (w - gx - gw) / 2 - (3 * key + 2 * gap) / 2);
+                keypad.style.top = px(h / 2 - (4 * key * 0.8 + 3 * gap) / 2);
+            }
+            place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
+                            width: px(gw), height: px(gh), left: px(gx), top: px(gy) });
+        }
+        function useTouch() {
+            if (document.body.classList.contains("touch")) return;
+            document.body.classList.add("touch");
+            layoutPad();
+        }
+        window.addEventListener("resize", () => setTimeout(layoutPad, 150));
+        // A phone or tablet, or ?pad in the address to try it with a mouse
+        if (matchMedia("(pointer: coarse)").matches || new URLSearchParams(location.search).has("pad")) {
+            document.addEventListener("DOMContentLoaded", useTouch);
+        }
+        window.addEventListener("touchstart", useTouch, { once: true, passive: true });
+        setInterval(layoutPad, 500);
+        // The corner button, which then gives the keys back to the game
+        const fullscreenButton = document.getElementById("fullscreen");
+        fullscreenButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            window.mushiFullscreen.toggle();
+            fullscreenButton.blur();
+            document.getElementById("canvas").focus();
+        });
+        for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+            document.addEventListener(type, () => setTimeout(() => {
+                window.dispatchEvent(new Event("resize"));
+                layoutPad();
+            }, 150));
+        }
+    })();
+
+    </script>
+
+</body>
+</html>
