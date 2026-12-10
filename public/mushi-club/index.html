@@ -455,16 +455,7 @@ function show_infobox() {
         #turnhint.off { display: block; animation: popout 0.3s ease-in both; }
         @keyframes popin { from { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; } }
         @keyframes popout { to { transform: translate(-50%, -50%) scale(0.3) rotate(6deg); opacity: 0; } }
-        #turnhint .psst { color: #f27ca0; font-size: 18px; letter-spacing: 0.12em; }
-        #turnhint .phone {
-            display: inline-block;
-            font-size: 34px;
-            margin: 6px 0 4px;
-            animation: tip 2s ease-in-out infinite;
-        }
-        @keyframes tip { 0%, 25% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
-        #turnhint p { margin: 0; font-size: 13px; line-height: 1.45; letter-spacing: 0.03em; }
-        #turnhint small { display: block; margin-top: 8px; font-size: 10px; opacity: 0.55; letter-spacing: 0.1em; }
+        #turnhint p { margin: 0; font-size: 14px; line-height: 1.45; letter-spacing: 0.03em; }
         /* Upright: the festival controller under the game, stick and keypad, always. On its side:
            tapping, with this screen's buttons and the keypad only for codes and messages */
         #stick { display: none; }
@@ -604,10 +595,7 @@ function show_infobox() {
         <div class="frame"></div>
     </div>
     <div id="turnhint">
-        <div class="psst">psst &hearts;</div>
-        <div class="phone">&#128241;</div>
-        <p>want to boop with your fingers instead of the joystick? turn your phone sideways &amp; tap away! &#10024;</p>
-        <small>tap to close</small>
+        <p>psst, want to boop with your fingers instead of the joystick? turn your phone sideways!</p>
     </div>
     <div id="pad">
         <div id="stick" class="part">
@@ -789,7 +777,7 @@ height="720px"
                     if (!document.body.classList.contains("upright")) return;
                     open = true;
                     hint.classList.add("on");
-                    setTimeout(close, 7000);
+                    setTimeout(close, 3000);
                 }, 1200);  // Once the title is up
             }, { once: true });
             window.addEventListener("resize", () => setTimeout(() => {  // Turned it: they've got it
