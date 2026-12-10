@@ -168,9 +168,12 @@ function show_infobox() {
     const w = infobox.offsetWidth;
     const h = infobox.offsetHeight;
 
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
+    // Centre it on the game, wherever layoutPad() put it (on an upright phone that's the top
+    // half), or on the window before the game has a place
+    const game = document.getElementById("canvas").getBoundingClientRect();
+    const placed = game.width > 10 && game.height > 10;
+    const left = placed ? game.left + (game.width - w) / 2 : (window.innerWidth - w) / 2;
+    const top = placed ? game.top + (game.height - h) / 2 : (window.innerHeight - h) / 2;
 
     infobox.style.left = left + "px";
     infobox.style.top = top + "px";
@@ -237,8 +240,8 @@ function show_infobox() {
         #download {
             display: none;
             position: fixed;
-            left: 50%;
-            top: 50%;
+            left: var(--game-x, 50%);
+            top: var(--game-y, 50%);
             transform: translate(-50%, -50%);
             width: min(420px, 86vw);
             box-sizing: border-box;
@@ -309,6 +312,8 @@ function show_infobox() {
         #fullscreen:hover { opacity: 1; }
         body.can-fullscreen #fullscreen { display: block; }
         body.touch #fullscreen { top: auto; bottom: 10px; }  /* Off the game, which is on top */
+        /* Upright it would sit on the booth's controls: the start tap turns full screen on anyway */
+        body.upright #fullscreen { display: none; }
         /* Phones and tablets: tap the game, and swipe on it for the arrows. Besides it, the
            buttons this screen needs, and for codes and messages the festival controller's
            keypad, with its two pink keys (OK and BACK) around the 0. layoutPad() places them */
@@ -327,7 +332,9 @@ function show_infobox() {
         }
         body.touch #pad { display: block; }
         body.touch #keys { display: none; }
-        body.touch { touch-action: none; overscroll-behavior: none; }
+        /* Only the game and the controls keep swipes to themselves: a swipe anywhere else still
+           reaches the browser, which is how Safari's toolbar (and its tabs) comes back */
+        body.touch canvas.emscripten { touch-action: none; }
         #pad .part {
             position: absolute;
             pointer-events: auto;
@@ -358,8 +365,79 @@ function show_infobox() {
         }
         #buttons button.pink { background: #f27ca0; }
         #buttons button.down { transform: translateY(3px); box-shadow: none; filter: brightness(0.9); }
+        #stick {
+            width: var(--stick);
+            height: var(--stick);
+            border-radius: 50%;
+            background: #f0eade;
+            border: 4px solid #342c42;
+            box-sizing: border-box;
+        }
+        #stick .arrow {
+            position: absolute;
+            font-size: calc(var(--stick) * 0.13);
+            line-height: 1;
+            transform: translate(-50%, -50%);
+            opacity: 0.55;
+        }
+        #stick .arrow.on { opacity: 1; color: #f27ca0; }
+        #knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 38%;
+            height: 38%;
+            border-radius: 50%;
+            background: #c8bfe0;
+            border: 4px solid #342c42;
+            box-sizing: border-box;
+            transform: translate(-50%, -50%);
+            transition: transform 40ms;
+        }
+        #knob[data-dir="up"] { transform: translate(-50%, -85%); }
+        #knob[data-dir="down"] { transform: translate(-50%, -15%); }
+        #knob[data-dir="left"] { transform: translate(-85%, -50%); }
+        #knob[data-dir="right"] { transform: translate(-15%, -50%); }
+        /* Upright phones: the festival's booth, a lavender flower with the screen in a yellow frame,
+           in the forest, with the stick and then the keypad under it. layoutPad() places them */
+        #booth { display: none; }
+        body.touch.upright #booth {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse 30% 14% at 18% 8%, rgba(236, 244, 214, 0.55), transparent 70%),
+                radial-gradient(ellipse 26% 11% at 82% 20%, rgba(236, 244, 214, 0.45), transparent 70%),
+                radial-gradient(ellipse 30% 10% at 62% 3%, rgba(255, 255, 240, 0.50), transparent 70%),
+                radial-gradient(ellipse 22% 16% at 6% 30%, rgba(52, 84, 46, 0.55), transparent 70%),
+                radial-gradient(ellipse 20% 18% at 94% 42%, rgba(52, 84, 46, 0.50), transparent 70%),
+                radial-gradient(ellipse 16% 8% at 30% 26%, rgba(190, 214, 160, 0.40), transparent 70%),
+                radial-gradient(ellipse 26% 20% at 12% 55%, rgba(44, 70, 40, 0.50), transparent 70%),
+                radial-gradient(ellipse 22% 16% at 90% 64%, rgba(44, 70, 40, 0.45), transparent 70%),
+                radial-gradient(ellipse 14% 7% at 48% 14%, rgba(214, 232, 186, 0.35), transparent 70%),
+                radial-gradient(ellipse 12% 9% at 74% 36%, rgba(120, 160, 98, 0.40), transparent 70%),
+                radial-gradient(ellipse 24% 22% at 2% 80%, rgba(34, 54, 32, 0.55), transparent 70%),
+                radial-gradient(ellipse 20% 20% at 98% 86%, rgba(34, 54, 32, 0.50), transparent 70%),
+                linear-gradient(#9fbf8c, #6f9564 40%, #4c6e45 75%, #3a5536);
+        }
+        #booth > * { position: absolute; box-sizing: border-box; }
+        #booth svg { overflow: visible; }
+        /* The screen's frame, painted yellow like the booth's */
+        #booth .frame {
+            background: #ddd6e0;  /* The game's own grey, so a pixel of rounding never shows */
+            border: var(--frame) solid #ecd54e;
+            box-shadow: 0 0 0 2px #8a7a2a, 3px 4px 0 rgba(40, 30, 70, 0.3), inset 0 0 0 1px #8a7a2a;
+        }
+        /* Upright: the festival controller under the game, stick and keypad, always. On its side:
+           tapping, with this screen's buttons and the keypad only for codes and messages */
+        #stick { display: none; }
+        body.upright #stick { display: block; }
+        body.upright #buttons { display: none; }
         #keypad { visibility: hidden; }
-        body.digits #keypad { visibility: visible; }
+        body.digits #keypad, body.upright #keypad { visibility: visible; }
         #keypad {
             display: grid;
             grid-template-columns: repeat(3, var(--key));
@@ -487,7 +565,18 @@ function show_infobox() {
 
     <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
 
+    <div id="booth" aria-hidden="true">
+        <svg class="flower" viewBox="-50 -50 100 100"><defs><clipPath id="petals"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></clipPath><pattern id="brush" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="2.2" fill="#ffffff" opacity="0.13"/><rect y="5" width="9" height="1" fill="#5b4aa0" opacity="0.12"/></pattern></defs><g><g fill="#5e4f9c" stroke="#5e4f9c" stroke-width="3"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g fill="#a594dc"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g clip-path="url(#petals)"><rect x="-50" y="-50" width="100" height="100" fill="url(#brush)"/><circle cx="-12" cy="-14" r="34" fill="#c3b6ec" opacity="0.35"/></g></g></svg>
+        <div class="frame"></div>
+    </div>
     <div id="pad">
+        <div id="stick" class="part">
+            <span class="arrow" data-dir="up" style="left:50%;top:14%">&#9650;</span>
+            <span class="arrow" data-dir="down" style="left:50%;top:86%">&#9660;</span>
+            <span class="arrow" data-dir="left" style="left:14%;top:50%">&#9664;</span>
+            <span class="arrow" data-dir="right" style="left:86%;top:50%">&#9654;</span>
+            <div id="knob"></div>
+        </div>
         <div id="buttons" class="part"></div>
         <div id="keypad" class="part">
             <button data-key="ok" class="pink">OK</button>
@@ -523,7 +612,7 @@ height="720px"
         <div class="track"><img class="snail" alt="" src="snail.png"></div>
         <div class="bar"><div class="fill"></div></div>
         <div class="percent">0%</div>
-        <div class="sorry">sorry it's a lil slow! we're packing up all the<br>songs and sounds for you &#9834;<br>next time it's quick &lt;3</div>
+        <div class="sorry">sorry, packing up the songs for you &#9834;<br>next time it's quick &lt;3</div>
     </div>
     <script>
         // Full screen: the start click or tap turns it on, and the corner button switches it
@@ -643,7 +732,10 @@ height="720px"
         (function () {
             const started = (event) => {
                 const box = document.getElementById("infobox");
-                if (box.innerText.indexOf("START") >= 0) box.innerText = "LOADING, PLEASE WAIT ...";
+                if (box.innerText.indexOf("START") >= 0) {
+                    box.innerText = "LOADING, PLEASE WAIT ...";
+                    show_infobox();  // Wider now: centred again
+                }
                 for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, started, true);
             };
             for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, started, true);
@@ -827,6 +919,8 @@ frameborder="1"
     (function () {
         const pad = document.getElementById("pad");
         const buttons = document.getElementById("buttons");
+        const stick = document.getElementById("stick");
+        const knob = document.getElementById("knob");
         const keypad = document.getElementById("keypad");
         const held = new Set();
 
@@ -839,6 +933,42 @@ frameborder="1"
         function release(key) {
             if (!held.delete(key)) return;
             window.mushiClub.pressed.push("-" + key);
+        }
+
+        // The stick: wherever the thumb is, away from the middle, is the direction
+        let direction = null;
+        let stickPointer = null;
+        function directionAt(event) {
+            const box = stick.getBoundingClientRect();
+            const dx = event.clientX - (box.left + box.width / 2);
+            const dy = event.clientY - (box.top + box.height / 2);
+            if (Math.hypot(dx, dy) < box.width * 0.12) return null;
+            if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
+            return dy > 0 ? "down" : "up";
+        }
+        function point(next) {
+            if (next === direction) return;
+            if (direction) release(direction);
+            direction = next;
+            if (next) press(next);
+            knob.dataset.dir = next || "";
+            stick.querySelectorAll(".arrow").forEach((arrow) => arrow.classList.toggle("on", arrow.dataset.dir === next));
+        }
+        stick.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            stick.setPointerCapture(event.pointerId);
+            stickPointer = event.pointerId;
+            point(directionAt(event));
+        });
+        stick.addEventListener("pointermove", (event) => {
+            if (event.pointerId === stickPointer) point(directionAt(event));
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+            stick.addEventListener(type, (event) => {
+                if (event.pointerId !== stickPointer) return;
+                stickPointer = null;
+                point(null);
+            });
         }
 
         // On the game itself
@@ -939,6 +1069,7 @@ frameborder="1"
         document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
                 gesture = null;
+                point(null);
                 [...held].forEach(release);
             }
         });
@@ -969,21 +1100,35 @@ frameborder="1"
             const gap = Math.max(6, Math.min(w, h) * 0.02);
             const digits = document.body.classList.contains("digits");
             let gw, gh, gx, gy;
-            if (h >= w) {
-                gh = Math.min(w * 0.75, h * 0.5);
-                gw = gh / 0.75;
-                gx = (w - gw) / 2;
-                gy = 0;
-                const below = h - gh;
-                const key = Math.min((w - 4 * gap) / 4.2, below / 6.2, 76);
+            if (h >= w) {  // Upright: the festival's flower with the game, then the stick, then the keypad
+                document.body.classList.add("upright");
+                const key = Math.max(44, Math.min(w * 0.15, h * 0.085, 70));
+                const keypadW = 3 * key + 2 * gap;
+                const keypadH = 4 * key * 0.8 + 3 * gap;
+                const stickSize = Math.min(key * 2.1, 170);
+                const top = h - (stickSize + 1.5 * gap + keypadH + 2.5 * gap);  // What's left above them
+                const frame = Math.max(6, w * 0.022);
+                gh = Math.round(Math.min(top - 2 * frame - 3 * gap, (w - 2 * gap - 2 * frame) * 0.75, w * 0.56));
+                gw = Math.round(gh / 0.75);
+                gx = Math.round((w - gw) / 2);
+                gy = Math.round(Math.max(gap + frame, top / 2 - gh / 2));
+                const flower = Math.min(gw * 1.4, w * 1.15);
+                const cy = gy + gh / 2;
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
-                buttons.style.left = px(gap);
-                buttons.style.width = px(w - 2 * gap);
-                buttons.style.top = px(gh + 2 * gap);
-                keypad.style.left = px(w / 2 - (3 * key + 2 * gap) / 2);
-                keypad.style.top = px(gh + 3 * gap + key * 0.8);
+                pad.style.setProperty("--stick", px(stickSize));
+                stick.style.left = px(w / 2 - stickSize / 2);
+                stick.style.top = px(top + gap * 0.5);
+                keypad.style.left = px(w / 2 - keypadW / 2);
+                keypad.style.top = px(top + gap * 1.5 + stickSize);
+                const booth = document.getElementById("booth");
+                booth.style.setProperty("--frame", px(frame));
+                const box = (el, x, y, bw, bh) => Object.assign(el.style, {
+                    left: px(x), top: px(y), width: px(bw), height: px(bh) });
+                box(booth.querySelector(".flower"), w / 2 - flower / 2, cy - flower / 2, flower, flower);
+                box(booth.querySelector(".frame"), gx - frame, gy - frame, gw + 2 * frame, gh + 2 * frame);
             } else {
+                document.body.classList.remove("upright");
                 const side = Math.min(w * 0.22, 260);
                 gh = Math.min(h, (w - 2 * side) * 0.75);
                 gw = gh / 0.75;
@@ -999,9 +1144,14 @@ frameborder="1"
                 keypad.style.left = px(gx + gw + (w - gx - gw) / 2 - (3 * key + 2 * gap) / 2);
                 keypad.style.top = px(h / 2 - (4 * key * 0.8 + 3 * gap) / 2);
             }
-            if (!digits) keypad.style.top = px(-9999);
+            if (!digits && !document.body.classList.contains("upright")) keypad.style.top = px(-9999);
             place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
                             width: px(gw), height: px(gh), left: px(gx), top: px(gy) });
+            // The start box and the download box sit on the game, not on the controls
+            document.body.style.setProperty("--game-x", px(gx + gw / 2));
+            document.body.style.setProperty("--game-y", px(gy + gh / 2));
+            const info = document.getElementById("infobox");
+            if (info && info.style.display === "block" && typeof show_infobox === "function") show_infobox();
         }
         function useTouch() {
             if (document.body.classList.contains("touch")) return;
