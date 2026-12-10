@@ -399,8 +399,7 @@ function show_infobox() {
         #knob[data-dir="left"] { transform: translate(-85%, -50%); }
         #knob[data-dir="right"] { transform: translate(-15%, -50%); }
         /* Upright phones: the festival's booth, a lavender flower with the screen in a yellow frame,
-           on a green box that the controller sits on, in the forest. layoutPad()
-           places the flower, frame and deck */
+           in the forest, with the stick and then the keypad under it. layoutPad() places them */
         #booth { display: none; }
         body.touch.upright #booth {
             display: block;
@@ -431,20 +430,6 @@ function show_infobox() {
             background: #ddd6e0;  /* The game's own grey, so a pixel of rounding never shows */
             border: var(--frame) solid #ecd54e;
             box-shadow: 0 0 0 2px #8a7a2a, 3px 4px 0 rgba(40, 30, 70, 0.3), inset 0 0 0 1px #8a7a2a;
-        }
-        /* The box: a deck on top with an orange line, down to the bottom */
-        #booth .deck {
-            background: #6fa863;
-            border: 3px solid #2f4a2c;
-            border-bottom: 0;
-            border-radius: 6px 6px 0 0;
-            box-shadow: inset 0 0 0 var(--trim) #6fa863, inset 0 0 0 calc(var(--trim) + 3px) #e9a64a;
-        }
-        #booth .side {
-            background: #3d6e38;
-            border: 3px solid #2f4a2c;
-            border-left: 0;
-            clip-path: polygon(0 0, 100% 6%, 100% 100%, 0 100%);
         }
         /* Upright: the festival controller under the game, stick and keypad, always. On its side:
            tapping, with this screen's buttons and the keypad only for codes and messages */
@@ -583,8 +568,6 @@ function show_infobox() {
     <div id="booth" aria-hidden="true">
         <svg class="flower" viewBox="-50 -50 100 100"><defs><clipPath id="petals"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></clipPath><pattern id="brush" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="2.2" fill="#ffffff" opacity="0.13"/><rect y="5" width="9" height="1" fill="#5b4aa0" opacity="0.12"/></pattern></defs><g transform="rotate(-8)"><g fill="#5e4f9c" stroke="#5e4f9c" stroke-width="3"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g fill="#a594dc"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g clip-path="url(#petals)"><rect x="-50" y="-50" width="100" height="100" fill="url(#brush)"/><circle cx="-12" cy="-14" r="34" fill="#c3b6ec" opacity="0.35"/></g></g></svg>
         <div class="frame"></div>
-        <div class="side"></div>
-        <div class="deck"></div>
     </div>
     <div id="pad">
         <div id="stick" class="part">
@@ -1117,39 +1100,33 @@ frameborder="1"
             const gap = Math.max(6, Math.min(w, h) * 0.02);
             const digits = document.body.classList.contains("digits");
             let gw, gh, gx, gy;
-            if (h >= w) {  // Upright: the festival's flower booth, the controller on its deck
+            if (h >= w) {  // Upright: the festival's flower with the game, then the stick, then the keypad
                 document.body.classList.add("upright");
-                const flower = Math.min(w * 1.22, h * 0.6);
-                const frame = Math.max(6, flower * 0.03);
-                gw = Math.round(Math.min(flower * 0.64, w - 2 * gap - 2 * frame));
-                gh = Math.round(gw * 0.75);
+                const key = Math.max(44, Math.min(w * 0.15, h * 0.085, 70));
+                const keypadW = 3 * key + 2 * gap;
+                const keypadH = 4 * key * 0.8 + 3 * gap;
+                const stickSize = Math.min(key * 2.1, 170);
+                const top = h - (stickSize + 1.5 * gap + keypadH + 2.5 * gap);  // What's left above them
+                const frame = Math.max(6, w * 0.022);
+                gh = Math.round(Math.min(top - 2 * frame - 3 * gap, (w - 2 * gap - 2 * frame) * 0.75, w * 0.56));
+                gw = Math.round(gh / 0.75);
                 gx = Math.round((w - gw) / 2);
-                const cy = gap + flower * 0.5;
-                gy = Math.round(cy - gh / 2 - flower * 0.02);
-                const deckTop = cy + flower * 0.4;
-                const deckBottom = h;
-                const below = deckBottom - deckTop;
-                const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.4, 76);
-                const stickSize = Math.min(w * 0.36, below * 0.6, 230);
+                gy = Math.round(Math.max(gap + frame, top / 2 - gh / 2));
+                const flower = Math.min(gw * 1.4, w * 1.15);
+                const cy = gy + gh / 2 + flower * 0.02;
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
                 pad.style.setProperty("--stick", px(stickSize));
-                const middle = deckTop + below / 2;
-                const boxLeft = w * 0.03;
-                const boxRight = w * 0.91;
-                stick.style.left = px(boxLeft + (boxRight - boxLeft) * 0.26 - stickSize / 2);
-                stick.style.top = px(middle - stickSize / 2);
-                keypad.style.left = px(boxLeft + (boxRight - boxLeft) * 0.72 - (3 * key + 2 * gap) / 2);
-                keypad.style.top = px(middle - (4 * key * 0.8 + 3 * gap) / 2);
+                stick.style.left = px(w / 2 - stickSize / 2);
+                stick.style.top = px(top + gap * 0.5);
+                keypad.style.left = px(w / 2 - keypadW / 2);
+                keypad.style.top = px(top + gap * 1.5 + stickSize);
                 const booth = document.getElementById("booth");
                 booth.style.setProperty("--frame", px(frame));
-                booth.style.setProperty("--trim", px(Math.max(6, w * 0.025)));
                 const box = (el, x, y, bw, bh) => Object.assign(el.style, {
                     left: px(x), top: px(y), width: px(bw), height: px(bh) });
                 box(booth.querySelector(".flower"), w / 2 - flower / 2, cy - flower / 2, flower, flower);
                 box(booth.querySelector(".frame"), gx - frame, gy - frame, gw + 2 * frame, gh + 2 * frame);
-                box(booth.querySelector(".deck"), boxLeft, deckTop, boxRight - boxLeft, below + 3);
-                box(booth.querySelector(".side"), boxRight - 3, deckTop, w - boxRight + 3, h - deckTop);
             } else {
                 document.body.classList.remove("upright");
                 const side = Math.min(w * 0.22, 260);
