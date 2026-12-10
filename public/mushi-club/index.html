@@ -358,6 +358,27 @@ function show_infobox() {
         }
         #buttons button.pink { background: #f27ca0; }
         #buttons button.down { transform: translateY(3px); box-shadow: none; filter: brightness(0.9); }
+        /* Upright, the wide game is only a third of the screen: a note to turn sideways, in the
+           room under everything else. layoutPad() shows it when it fits */
+        #turn {
+            display: none;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            padding: 10px 16px;
+            background: #fff6d8;
+            color: #342c42;
+            border: 3px solid #342c42;
+            box-shadow: 4px 4px 0 #f08aa8;
+            font-size: 13px;
+            letter-spacing: 0.06em;
+            text-align: center;
+            pointer-events: none;
+        }
+        #turn .phone { display: inline-block; animation: turn 2.4s ease-in-out infinite; }
+        @keyframes turn { 0%, 30% { transform: rotate(0deg); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+        body.upright #turn { display: block; }
         #keypad { visibility: hidden; }
         body.digits #keypad { visibility: visible; }
         #keypad {
@@ -489,6 +510,7 @@ function show_infobox() {
 
     <div id="pad">
         <div id="buttons" class="part"></div>
+        <div id="turn"><span class="phone">&#128241;</span> turn your phone sideways<br>for a bigger mushi club &lt;3</div>
         <div id="keypad" class="part">
             <button data-key="ok" class="pink">OK</button>
             <button data-key="0">0<small>SPACE</small></button>
@@ -983,7 +1005,15 @@ frameborder="1"
                 buttons.style.top = px(gh + 2 * gap);
                 keypad.style.left = px(w / 2 - (3 * key + 2 * gap) / 2);
                 keypad.style.top = px(gh + 3 * gap + key * 0.8);
+                // The note to turn sideways, under the buttons or the keypad, if there's room
+                const turn = document.getElementById("turn");
+                const used = digits ? gh + 3 * gap + key * 0.8 + 4 * key * 0.8 + 3 * gap
+                                    : gh + 2 * gap + (buttons.offsetHeight || 0);
+                const room = h - used - 70;  // Clear of the full screen button
+                turn.style.top = px(used + Math.max(gap * 2, (room - turn.offsetHeight) / 2));
+                document.body.classList.toggle("upright", room > turn.offsetHeight + 2 * gap || !turn.offsetHeight);
             } else {
+                document.body.classList.remove("upright");
                 const side = Math.min(w * 0.22, 260);
                 gh = Math.min(h, (w - 2 * side) * 0.75);
                 gw = gh / 0.75;
