@@ -233,6 +233,60 @@ function show_infobox() {
             color: #8a8299;
             pointer-events: none;
         }
+        /* The first download: a bar, as it takes a while (the songs are most of it) */
+        #download {
+            display: none;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(420px, 86vw);
+            box-sizing: border-box;
+            padding: 22px 24px 18px;
+            background: #fff6d8;
+            color: #2a2238;
+            border: 3px solid #2a2238;
+            box-shadow: 6px 6px 0 #f08aa8;
+            font-family: monospace;
+            text-align: center;
+            z-index: 1000000;
+        }
+        body.downloading #download { display: block; }
+        body.downloading #infobox { visibility: hidden; }
+        #download .title { font-weight: bold; letter-spacing: 0.15em; font-size: 15px; }
+        #download .note { display: inline-block; animation: bob 0.9s ease-in-out infinite; }
+        #download .note.two { animation-delay: 0.45s; }
+        @keyframes bob { 50% { transform: translateY(-5px); } }
+        /* The game's snail (lilac, drawn by sprites.creature_surface) crawls along the top of
+           the bar, leaving the pink fill behind shum as a trail */
+        #download .track { position: relative; height: 60px; margin: 8px 0 0; }
+        #download .snail {
+            position: absolute;
+            bottom: -6px;
+            left: 0%;
+            width: 64px; /* Twice the drawing, so every pixel stays square */
+            height: 64px;
+            image-rendering: pixelated;
+            transform-origin: 50% 100%;
+            animation: crawl 0.8s ease-in-out infinite;
+            transition: left 0.25s linear;
+        }
+        @keyframes crawl { 50% { transform: scale(1.1, 0.9); } }
+        #download .bar {
+            height: 18px;
+            margin: 0 0 6px;
+            border: 3px solid #2a2238;
+            background: #e8e0f0;
+            overflow: hidden;
+        }
+        #download .fill {
+            height: 100%;
+            width: 0%;
+            background: repeating-linear-gradient(90deg, #f08aa8 0 10px, #f5a8c0 10px 20px);
+            transition: width 0.25s linear;
+        }
+        #download .percent { font-size: 12px; letter-spacing: 0.1em; color: #6b6080; }
+        #download .sorry { margin-top: 12px; font-size: 12px; line-height: 1.5; color: #6b6080; }
         /* Full screen on and off, in the top right corner. Hidden where the browser can't
            (iPhones: there, Add to Home Screen opens it full screen) */
         #fullscreen {
@@ -474,6 +528,13 @@ height="720px"
     </canvas>
 
     <div id="infobox">CLICK OR TAP TO START</div>
+    <div id="download">
+        <div class="title"><span class="note">&#9834;</span> DOWNLOADING SONGS <span class="note two">&#9835;</span></div>
+        <div class="track"><img class="snail" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB30lEQVRYhc1XrU4EMRDeNovGYDAYDAKBYB9gUZeQw5xF3iMQHoLwCEgs5ggJirUkh0AgMCs4g8FgMUdmk1nK7Mx09i/wJXe3N53t93U6nbZJMhAO94/Wb49f1Qee+/q1Qtip1jnn55M/hh+j09l8kjy9PDiLXxpzkuYpJIDn2Xyyvrm6V/vBdiDG99IY8bK4ZduzfFq1W0aqDSCVyCViBLaDkK4iWAEWcioEo0H7sbzvLOTF3eev//nxZsMny6fVr5YHXIJ6jRyIKblkbxO1EE4jl0Ysta3KDRNpGAXPOWjk1Ia+VnKcJswRryUdEnEh54R1gacGJArJaRsV0Wb0NApecwrFcIL+xV6wu7fVSDAstTE7REEVwOWANvdAsHxe1M8xO6AhgIY6JNSWIyI7OGHFSXYP6xGrmCUHNHIEjtZi95wjt84t5FiGYbRhSZbsgLomx6qhJBSW4PaqqP6/7+SJBaG/RyM3FVzoNXsXuL7bsVSIINvDExC3S4KdPUi0EQHTRGtBSKBt0Q0BuEFcnF3XNinUND8kEbEdMZWIJaIhAbwOvjjiLrBGoXz9GOdeUAYdW31cbAqGigYlPr88/RGAGEMIBRLjkcxxTvRI3UcQEiLoHcJ0oehzjY5dWr4BuzFbOpMNDRoAAAAASUVORK5CYII="></div>
+        <div class="bar"><div class="fill"></div></div>
+        <div class="percent">0%</div>
+        <div class="sorry">sorry, the first visit is a lil slow!<br>after this it's quick &lt;3</div>
+    </div>
     <script>
         // Full screen: the start click or tap turns it on, and the corner button switches it
         window.mushiFullscreen = (function () {
@@ -506,6 +567,87 @@ height="720px"
                 if (!(event.target && event.target.id === "fullscreen")) window.mushiFullscreen.on();
             };
             for (const type of types) window.addEventListener(type, once, true);
+        })();
+        // The download bar, counting everything big: Python itself (main.wasm and main.data,
+        // from pygbag's CDN, which gzips them), the game (mushi-club.tar.gz, mostly songs) and
+        // pygame. Each file weighs what it costs to download, and its progress is the unpacked
+        // bytes seen so far against its unpacked size. fetch() answers are cloned and counted,
+        // and the original goes on untouched; main.data comes by XMLHttpRequest instead. It
+        // shows from the start click until the game is up, when pygbag hides its infobox.
+        (function () {
+            const files = {
+                "main.wasm": { weight: 4613297, full: 13447111 },
+                "main.data": { weight: 4509166, full: 6668609 },
+                "mushi-club.tar.gz": { weight: 8416154, full: 8416154 },
+                "pygame_ce": { weight: 1523059, full: 1527290 },
+            };
+            const done = {};  // 0 to 1, for each file
+            const which = (url) => Object.keys(files).find((key) => String(url).indexOf(key) >= 0);
+            function step(name, fraction) {
+                done[name] = Math.max(done[name] || 0, Math.min(fraction, 1));
+                let have = 0, want = 0;
+                for (const key in files) {
+                    want += files[key].weight;
+                    have += files[key].weight * (done[key] || 0);
+                }
+                const total = have / want;
+                const box = document.getElementById("download");
+                if (!box) return;
+                box.querySelector(".fill").style.width = (total * 100).toFixed(1) + "%";
+                box.querySelector(".snail").style.left = `calc(${total.toFixed(3)} * (100% - 64px))`;
+                box.querySelector(".percent").textContent = total >= 0.999 ? "ALMOST THERE ..." : Math.floor(total * 100) + "%";
+            }
+            async function count(name, response) {
+                const length = Number(response.headers.get("Content-Length"));
+                if (length > 100000 && !response.headers.get("Content-Encoding")) {
+                    files[name].full = length;
+                    files[name].weight = length;
+                }
+                const reader = response.body.getReader();
+                let got = 0;
+                for (;;) {
+                    const { done: finished, value } = await reader.read();
+                    if (finished) break;
+                    got += value.length;
+                    step(name, Math.min(got / files[name].full, 0.99));
+                }
+                step(name, 1);
+            }
+            const realFetch = window.fetch;
+            window.fetch = function (input, init) {
+                const request = realFetch.apply(this, arguments);
+                const name = which(typeof input === "string" ? input : (input && input.url) || "");
+                if (!name) return request;
+                return request.then((response) => {
+                    try {
+                        if (response.ok && response.body) count(name, response.clone()).catch(() => {});
+                    } catch (error) {}
+                    return response;
+                });
+            };
+            const realOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url) {
+                const name = which(url);
+                if (name) {
+                    this.addEventListener("progress", (event) => {
+                        const of = event.lengthComputable && event.total ? event.total : files[name].full;
+                        step(name, Math.min(event.loaded / of, 0.99));
+                    });
+                    this.addEventListener("load", () => step(name, 1));
+                }
+                return realOpen.apply(this, arguments);
+            };
+            const begin = () => {
+                for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, begin, true);
+                document.body.classList.add("downloading");
+                const watch = setInterval(() => {
+                    if (document.getElementById("infobox").style.display === "none") {
+                        document.body.classList.remove("downloading");
+                        clearInterval(watch);
+                    }
+                }, 200);
+            };
+            for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, begin, true);
         })();
         // pygbag waits for a click or tap before it loads anything, so say so first
         (function () {
