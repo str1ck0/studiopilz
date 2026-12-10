@@ -70,7 +70,7 @@ async def custom_site():
         __import__(__name__).__file__ = main
 
         # now make a prompt
-        msg  = "CLICK TO START"
+        msg  = "PRESS TO START"
         platform.window.infobox.innerText = msg
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
 
@@ -308,8 +308,10 @@ function show_infobox() {
         }
         #fullscreen:hover { opacity: 1; }
         body.can-fullscreen #fullscreen { display: block; }
-        /* The touch controller, like the festival's EG2013: a stick, and a keypad with two pink
-           keys (OK and BACK) around the 0. Only on touch screens; layoutPad() places it */
+        body.touch #fullscreen { top: auto; bottom: 10px; }  /* Off the game, which is on top */
+        /* Phones and tablets: tap the game, and swipe on it for the arrows. Besides it, the
+           buttons this screen needs, and for codes and messages the festival controller's
+           keypad, with its two pink keys (OK and BACK) around the 0. layoutPad() places them */
         #pad {
             display: none;
             position: fixed;
@@ -331,39 +333,33 @@ function show_infobox() {
             pointer-events: auto;
             touch-action: none;
         }
-        #stick {
-            width: var(--stick);
-            height: var(--stick);
-            border-radius: 50%;
+        /* What this screen needs besides tapping the game (touch.layout): BACK, REPLY, PLAY
+           AGAIN... in the controller's look. layoutPad() places them */
+        #buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: var(--gap);
+        }
+        #buttons button {
+            min-width: calc(var(--key) * 1.1);
+            height: calc(var(--key) * 0.7);
+            margin: 0;
+            padding: 0 calc(var(--key) * 0.2);
+            border: 3px solid #342c42;
+            border-radius: 10px;
             background: #f0eade;
-            border: 4px solid #342c42;
-            box-sizing: border-box;
+            color: #342c42;
+            font: inherit;
+            font-size: calc(var(--key) * 0.24);
+            letter-spacing: 0.06em;
+            touch-action: none;
+            box-shadow: 0 3px 0 #342c42;
         }
-        #stick .arrow {
-            position: absolute;
-            font-size: calc(var(--stick) * 0.13);
-            line-height: 1;
-            transform: translate(-50%, -50%);
-            opacity: 0.55;
-        }
-        #stick .arrow.on { opacity: 1; color: #f27ca0; }
-        #knob {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: 38%;
-            height: 38%;
-            border-radius: 50%;
-            background: #c8bfe0;
-            border: 4px solid #342c42;
-            box-sizing: border-box;
-            transform: translate(-50%, -50%);
-            transition: transform 40ms;
-        }
-        #knob[data-dir="up"] { transform: translate(-50%, -85%); }
-        #knob[data-dir="down"] { transform: translate(-50%, -15%); }
-        #knob[data-dir="left"] { transform: translate(-85%, -50%); }
-        #knob[data-dir="right"] { transform: translate(-15%, -50%); }
+        #buttons button.pink { background: #f27ca0; }
+        #buttons button.down { transform: translateY(3px); box-shadow: none; filter: brightness(0.9); }
+        #keypad { visibility: hidden; }
+        body.digits #keypad { visibility: visible; }
         #keypad {
             display: grid;
             grid-template-columns: repeat(3, var(--key));
@@ -492,13 +488,7 @@ function show_infobox() {
     <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
 
     <div id="pad">
-        <div id="stick" class="part">
-            <span class="arrow" data-dir="up" style="left:50%;top:14%">&#9650;</span>
-            <span class="arrow" data-dir="down" style="left:50%;top:86%">&#9660;</span>
-            <span class="arrow" data-dir="left" style="left:14%;top:50%">&#9664;</span>
-            <span class="arrow" data-dir="right" style="left:86%;top:50%">&#9654;</span>
-            <div id="knob"></div>
-        </div>
+        <div id="buttons" class="part"></div>
         <div id="keypad" class="part">
             <button data-key="ok" class="pink">OK</button>
             <button data-key="0">0<small>SPACE</small></button>
@@ -527,13 +517,13 @@ height="720px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <div id="infobox">CLICK OR TAP TO START</div>
+    <div id="infobox">PRESS TO START</div>
     <div id="download">
         <div class="title"><span class="note">&#9834;</span> DOWNLOADING SONGS <span class="note two">&#9835;</span></div>
         <div class="track"><img class="snail" alt="" src="snail.png"></div>
         <div class="bar"><div class="fill"></div></div>
         <div class="percent">0%</div>
-        <div class="sorry">sorry, the first visit is a lil slow!<br>after this it's quick &lt;3</div>
+        <div class="sorry">sorry it's a lil slow! we're packing up all the<br>songs and sounds for you &#9834;<br>next time it's quick &lt;3</div>
     </div>
     <script>
         // Full screen: the start click or tap turns it on, and the corner button switches it
@@ -821,14 +811,22 @@ frameborder="1"
             this.pressed = [];
             return text;
         },
+        // What the game wants around it on a phone (touch.layout): buttons, the number pad, and
+        // whether swipes steer a mini-game. Set by web.Bridge.show when the screen changes.
+        current: { buttons: [], digits: false, game: false },
+        layout(text) {
+            try { this.current = JSON.parse(text); } catch (error) { return; }
+            if (this.onLayout) this.onLayout(this.current);
+        },
     };
 
-    // The touch controller. Each control goes down and up like a key, so that a held stick
-    // stays held for the games; the game reads them through mushiClub.touches().
+    // Touch. Taps on the game go to whatever is drawn there ("@x:y", touch.py); swipes are the
+    // arrows, and in a mini-game a swipe held down steers, with a tap as the action button.
+    // Buttons and keys go down and up like a key. The game reads it all through
+    // mushiClub.touches().
     (function () {
         const pad = document.getElementById("pad");
-        const stick = document.getElementById("stick");
-        const knob = document.getElementById("knob");
+        const buttons = document.getElementById("buttons");
         const keypad = document.getElementById("keypad");
         const held = new Set();
 
@@ -843,45 +841,67 @@ frameborder="1"
             window.mushiClub.pressed.push("-" + key);
         }
 
-        // The stick: wherever the thumb is, away from the middle, is the direction
-        let direction = null;
-        let stickPointer = null;
-        function directionAt(event) {
-            const box = stick.getBoundingClientRect();
-            const dx = event.clientX - (box.left + box.width / 2);
-            const dy = event.clientY - (box.top + box.height / 2);
-            if (Math.hypot(dx, dy) < box.width * 0.12) return null;
+        // On the game itself
+        const canvas = document.getElementById("canvas");
+        let gesture = null;
+        function swipeOf(event) {
+            const box = canvas.getBoundingClientRect();
+            const dx = event.clientX - gesture.x;
+            const dy = event.clientY - gesture.y;
+            if (Math.hypot(dx, dy) < Math.max(16, box.width * 0.05)) return null;
             if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
             return dy > 0 ? "down" : "up";
         }
-        function point(next) {
-            if (next === direction) return;
-            if (direction) release(direction);
-            direction = next;
-            if (next) press(next);
-            knob.dataset.dir = next || "";
-            stick.querySelectorAll(".arrow").forEach((arrow) => arrow.classList.toggle("on", arrow.dataset.dir === next));
-        }
-        stick.addEventListener("pointerdown", (event) => {
+        canvas.addEventListener("pointerdown", (event) => {
+            if (!document.body.classList.contains("touch")) return;
             event.preventDefault();
-            stick.setPointerCapture(event.pointerId);
-            stickPointer = event.pointerId;
-            point(directionAt(event));
+            canvas.setPointerCapture(event.pointerId);
+            gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX,
+                        startY: event.clientY, at: Date.now(), steering: null, swiped: null };
         });
-        stick.addEventListener("pointermove", (event) => {
-            if (event.pointerId === stickPointer) point(directionAt(event));
+        canvas.addEventListener("pointermove", (event) => {
+            if (!gesture || event.pointerId !== gesture.id) return;
+            const direction = swipeOf(event);
+            if (!direction) return;
+            if (window.mushiClub.current.game) {  // Steering: held, and each new swipe turns
+                if (direction !== gesture.steering) {
+                    if (gesture.steering) release(gesture.steering);
+                    gesture.steering = direction;
+                    press(direction);
+                }
+                gesture.x = event.clientX;
+                gesture.y = event.clientY;
+            } else {
+                gesture.swiped = direction;
+            }
         });
-        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-            stick.addEventListener(type, (event) => {
-                if (event.pointerId !== stickPointer) return;
-                stickPointer = null;
-                point(null);
-            });
+        function lift(event, cancelled) {
+            if (!gesture || event.pointerId !== gesture.id) return;
+            const was = gesture;
+            gesture = null;
+            if (was.steering) return release(was.steering);
+            if (cancelled) return;
+            if (was.swiped) {
+                press(was.swiped);
+                release(was.swiped);
+                return;
+            }
+            if (window.mushiClub.current.game) {
+                press("ok");
+                release("ok");
+                return;
+            }
+            const box = canvas.getBoundingClientRect();
+            const x = (was.startX - box.left) / box.width;
+            const y = (was.startY - box.top) / box.height;
+            window.mushiClub.pressed.push("@" + x.toFixed(4) + ":" + y.toFixed(4));
+            if (navigator.vibrate) navigator.vibrate(8);
         }
+        canvas.addEventListener("pointerup", (event) => lift(event, false));
+        canvas.addEventListener("pointercancel", (event) => lift(event, true));
 
-        // The keypad
-        keypad.querySelectorAll("button").forEach((button) => {
-            const key = button.dataset.key;
+        // A button or key, going down and up like a key
+        function wire(button, key) {
             button.addEventListener("pointerdown", (event) => {
                 event.preventDefault();
                 button.setPointerCapture(event.pointerId);
@@ -895,20 +915,38 @@ frameborder="1"
                 });
             }
             button.addEventListener("contextmenu", (event) => event.preventDefault());
-        });
+        }
+
+        // The buttons for this screen, and the number pad where it's wanted
+        window.mushiClub.onLayout = (layout) => {
+            [...held].forEach(release);
+            buttons.textContent = "";
+            for (const [label, key] of layout.buttons || []) {
+                const button = document.createElement("button");
+                button.textContent = label;
+                if (key === "ok" || key === "back") button.className = "pink";
+                wire(button, key);
+                buttons.appendChild(button);
+            }
+            document.body.classList.toggle("digits", !!layout.digits);
+            layoutPad();
+        };
+
+        // The keypad
+        keypad.querySelectorAll("button").forEach((button) => wire(button, button.dataset.key));
 
         // Nothing stays held down while the page is away
         document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
-                point(null);
+                gesture = null;
                 [...held].forEach(release);
             }
         });
 
-        // Where everything goes: upright, the game on top and the controller under it; on its
-        // side, the game in the middle with the stick on the left and the keys on the right. The
-        // game shrinks if it must, to leave the controller room. pygbag places the canvas again
-        // on every resize, so this runs after it, and now and then.
+        // Where everything goes: upright, the game on top with the buttons and any number pad
+        // under it; on its side, the game in the middle, the buttons on the left and the number
+        // pad on the right. The game shrinks if it must, to leave them room. pygbag places the
+        // canvas again on every resize, so this runs after it, and now and then.
         function px(n) { return Math.round(n) + "px"; }
         function place(canvas, want) {
             for (const [name, value] of Object.entries(want)) {
@@ -929,6 +967,7 @@ frameborder="1"
                 return;
             }
             const gap = Math.max(6, Math.min(w, h) * 0.02);
+            const digits = document.body.classList.contains("digits");
             let gw, gh, gx, gy;
             if (h >= w) {
                 gh = Math.min(w * 0.75, h * 0.5);
@@ -936,33 +975,31 @@ frameborder="1"
                 gx = (w - gw) / 2;
                 gy = 0;
                 const below = h - gh;
-                const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.2, 76);
-                const stickSize = Math.min(w * 0.4, below * 0.62, 230);
+                const key = Math.min((w - 4 * gap) / 4.2, below / 6.2, 76);
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
-                pad.style.setProperty("--stick", px(stickSize));
-                const middle = gh + below / 2;
-                stick.style.left = px(w * 0.26 - stickSize / 2);
-                stick.style.top = px(middle - stickSize / 2);
-                keypad.style.left = px(w * 0.74 - (3 * key + 2 * gap) / 2);
-                keypad.style.top = px(middle - (4 * key * 0.8 + 3 * gap) / 2);
+                buttons.style.left = px(gap);
+                buttons.style.width = px(w - 2 * gap);
+                buttons.style.top = px(gh + 2 * gap);
+                keypad.style.left = px(w / 2 - (3 * key + 2 * gap) / 2);
+                keypad.style.top = px(gh + 3 * gap + key * 0.8);
             } else {
                 const side = Math.min(w * 0.22, 260);
                 gh = Math.min(h, (w - 2 * side) * 0.75);
                 gw = gh / 0.75;
                 gx = (w - gw) / 2;
                 gy = (h - gh) / 2;
-                const room = (w - gw) / 2 - 2 * gap;
+                const room = gx - 2 * gap;
                 const key = Math.min((room - 2 * gap) / 3, h / 5.4, 70);
-                const stickSize = Math.min(room, h * 0.6, 220);
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
-                pad.style.setProperty("--stick", px(stickSize));
-                stick.style.left = px(gx / 2 - stickSize / 2);
-                stick.style.top = px(h * 0.55 - stickSize / 2);
+                buttons.style.left = px(gap);
+                buttons.style.width = px(room);
+                buttons.style.top = px(h / 2 - buttons.offsetHeight / 2);
                 keypad.style.left = px(gx + gw + (w - gx - gw) / 2 - (3 * key + 2 * gap) / 2);
                 keypad.style.top = px(h / 2 - (4 * key * 0.8 + 3 * gap) / 2);
             }
+            if (!digits) keypad.style.top = px(-9999);
             place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
                             width: px(gw), height: px(gh), left: px(gx), top: px(gy) });
         }
