@@ -51,7 +51,7 @@ export function tokenName(token: unknown, now = Date.now()): string | null {
 }
 
 export function isAdmin(header: string | null): boolean {
-  const admin = process.env.MUSHI_ADMIN_SECRET;
+  const admin = process.env.MUSHI_ADMIN_SECRET ?? process.env.MUSHI_CLUB_ADMIN_SECRET;
   if (!admin || admin.length < 16 || !header) return false;
   return same(header, `Bearer ${admin}`);
 }

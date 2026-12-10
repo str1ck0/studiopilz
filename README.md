@@ -157,7 +157,7 @@ steps), and `next.config.ts` serves `/mushi-club` from them. The club itself liv
 `app/api/mushi/[action]/route.ts` and `lib/mushi/`, on Upstash Redis.
 
 Needs, in Vercel: Upstash Redis connected to the project (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, with or without a prefix such as `MUSHI_CLUB_`),
-and `MUSHI_ADMIN_SECRET` (`openssl rand -base64 32`), the password for uploading, backing up and
+and `MUSHI_ADMIN_SECRET` or `MUSHI_CLUB_ADMIN_SECRET` (`openssl rand -base64 32`), the password for uploading, backing up and
 clearing codes. Codes are hashed with the Upstash token, so resetting that token in Upstash makes
 every code stop working. Locally, `MUSHI_REDIS_URL=redis://localhost:6379` uses a
 plain Redis instead.
