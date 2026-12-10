@@ -309,9 +309,8 @@ function show_infobox() {
         #fullscreen:hover { opacity: 1; }
         body.can-fullscreen #fullscreen { display: block; }
         body.touch #fullscreen { top: auto; bottom: 10px; }  /* Off the game, which is on top */
-        /* Upright with no room for the booth's coin door, it would sit on the keypad: the start
-           tap turns full screen on anyway */
-        body.upright.nocoin #fullscreen { display: none; }
+        /* Upright it would sit on the booth's controls: the start tap turns full screen on anyway */
+        body.upright #fullscreen { display: none; }
         /* Phones and tablets: tap the game, and swipe on it for the arrows. Besides it, the
            buttons this screen needs, and for codes and messages the festival controller's
            keypad, with its two pink keys (OK and BACK) around the 0. layoutPad() places them */
@@ -396,8 +395,9 @@ function show_infobox() {
         #knob[data-dir="down"] { transform: translate(-50%, -15%); }
         #knob[data-dir="left"] { transform: translate(-85%, -50%); }
         #knob[data-dir="right"] { transform: translate(-15%, -50%); }
-        /* Upright phones: the game sits in an arcade booth, with the controller on its deck.
-           layoutPad() sizes it through --side, and places the marquee, bezel, deck and coin door */
+        /* Upright phones: the festival's booth, a lavender flower with the screen in a yellow frame,
+           on a green box with yellow trim that the controller sits on, in the forest. layoutPad()
+           places the flower, frame, deck and front */
         #booth { display: none; }
         body.touch.upright #booth {
             display: block;
@@ -405,110 +405,49 @@ function show_infobox() {
             inset: 0;
             z-index: 1;
             pointer-events: none;
-            font-family: monospace;
-            font-weight: bold;
-            color: #342c42;
-            background:
-                radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1.5px, transparent 2px) 0 0 / 18px 18px,
-                linear-gradient(90deg, #9d90c4 0 var(--side), #342c42 var(--side) calc(var(--side) + 3px),
-                    #c8bfe0 calc(var(--side) + 3px) calc(100% - var(--side) - 3px),
-                    #342c42 calc(100% - var(--side) - 3px) calc(100% - var(--side)), #9d90c4 calc(100% - var(--side)));
-        }
-        #booth > div { position: absolute; box-sizing: border-box; }
-        #booth .marquee {
-            border: 4px solid #342c42;
-            border-radius: 16px 16px 6px 6px;
-            background: linear-gradient(#fff6d8, #ffd6e4);
-            box-shadow: 0 0 18px rgba(255, 190, 215, 0.9), inset 0 -6px 0 rgba(242, 124, 160, 0.25);
-            display: flex;
-            align-items: center;
-            justify-content: center;
             overflow: hidden;
-        }
-        #booth .sign {
-            font-size: var(--sign);
-            letter-spacing: 0.12em;
-            color: #f27ca0;
-            white-space: nowrap;
-            text-shadow: 2px 2px 0 #342c42, -1px -1px 0 #342c42, 1px -1px 0 #342c42, -1px 1px 0 #342c42,
-                0 0 12px #fff;
-            animation: glow 2.4s ease-in-out infinite;
-        }
-        #booth .sign .star { color: #ffd34d; font-size: 0.7em; vertical-align: 0.15em; }
-        @keyframes glow { 50% { filter: brightness(1.12) saturate(1.2); } }
-        /* Two rows of bulbs that chase, top and bottom of the marquee */
-        #booth .bulbs {
-            position: absolute;
-            left: 6px;
-            right: 6px;
-            height: 8px;
-            background: radial-gradient(circle, #ffd34d 0 2.5px, transparent 3px) 0 0 / 16px 8px repeat-x;
-            animation: chase 0.9s steps(1) infinite;
-        }
-        #booth .bulbs.top { top: 3px; }
-        #booth .bulbs.bottom { bottom: 3px; }
-        #booth .bulbs::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle, #f27ca0 0 2.5px, transparent 3px) 8px 0 / 16px 8px repeat-x;
-            animation: chase 0.9s steps(1) infinite reverse;
-        }
-        @keyframes chase { 50% { opacity: 0.25; } }
-        /* The screen's frame, with its little label underneath */
-        #booth .bezel {
-            background: #342c42;
-            border-radius: 14px;
-            box-shadow: inset 0 0 0 3px #4d4361, 0 5px 0 rgba(52, 44, 66, 0.35);
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-        }
-        #booth .bezel span {
-            color: #fff6d8;
-            font-size: var(--label);
-            letter-spacing: 0.2em;
-            line-height: var(--labelh);
-            opacity: 0.85;
-        }
-        #booth .bezel span b { color: #f27ca0; }
-        /* The deck the stick and keypad sit on */
-        #booth .deck {
-            left: 0;
-            right: 0;
-            border-top: 4px solid #342c42;
-            border-bottom: 4px solid #342c42;
-            border-radius: 18px 18px 0 0;
             background:
-                radial-gradient(circle, #f8c6d6 0 3px, transparent 3.5px) 0 0 / 22px 22px,
-                radial-gradient(circle, #f8c6d6 0 3px, transparent 3.5px) 11px 11px / 22px 22px,
-                #f5a8c0;
-            box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.35), 0 -5px 0 rgba(52, 44, 66, 0.2);
+                radial-gradient(ellipse 30% 14% at 18% 8%, rgba(236, 244, 214, 0.55), transparent 70%),
+                radial-gradient(ellipse 26% 11% at 82% 20%, rgba(236, 244, 214, 0.45), transparent 70%),
+                radial-gradient(ellipse 30% 10% at 62% 3%, rgba(255, 255, 240, 0.50), transparent 70%),
+                radial-gradient(ellipse 22% 16% at 6% 30%, rgba(52, 84, 46, 0.55), transparent 70%),
+                radial-gradient(ellipse 20% 18% at 94% 42%, rgba(52, 84, 46, 0.50), transparent 70%),
+                radial-gradient(ellipse 16% 8% at 30% 26%, rgba(190, 214, 160, 0.40), transparent 70%),
+                radial-gradient(ellipse 26% 20% at 12% 55%, rgba(44, 70, 40, 0.50), transparent 70%),
+                radial-gradient(ellipse 22% 16% at 90% 64%, rgba(44, 70, 40, 0.45), transparent 70%),
+                radial-gradient(ellipse 14% 7% at 48% 14%, rgba(214, 232, 186, 0.35), transparent 70%),
+                radial-gradient(ellipse 12% 9% at 74% 36%, rgba(120, 160, 98, 0.40), transparent 70%),
+                radial-gradient(ellipse 24% 22% at 2% 80%, rgba(34, 54, 32, 0.55), transparent 70%),
+                radial-gradient(ellipse 20% 20% at 98% 86%, rgba(34, 54, 32, 0.50), transparent 70%),
+                linear-gradient(#9fbf8c, #6f9564 40%, #4c6e45 75%, #3a5536);
         }
-        /* The coin door at the bottom: insert love */
-        #booth .coin {
-            border: 3px solid #342c42;
-            border-radius: 8px;
-            background: #5a4e70;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            color: #fff6d8;
-            font-size: var(--label);
-            letter-spacing: 0.15em;
+        #booth > * { position: absolute; box-sizing: border-box; }
+        #booth svg { overflow: visible; }
+        /* The screen's frame, painted yellow like the booth's */
+        #booth .frame {
+            background: #ddd6e0;  /* The game's own grey, so a pixel of rounding never shows */
+            border: var(--frame) solid #ecd54e;
+            box-shadow: 0 0 0 2px #8a7a2a, 3px 4px 0 rgba(40, 30, 70, 0.3), inset 0 0 0 1px #8a7a2a;
         }
-        #booth .slot {
-            width: 7px;
-            height: 60%;
-            max-height: 26px;
-            border-radius: 3px;
-            background: #342c42;
-            box-shadow: 0 0 0 2px #ffd34d, 0 0 10px #ffb03a;
-            animation: glow 1.6s ease-in-out infinite;
+        /* The box: a deck on top with an orange line, and a front with a yellow panel */
+        #booth .deck {
+            background: #6fa863;
+            border: 3px solid #2f4a2c;
+            border-bottom: 0;
+            border-radius: 6px 6px 0 0;
+            box-shadow: inset 0 0 0 var(--trim) #6fa863, inset 0 0 0 calc(var(--trim) + 3px) #e9a64a;
         }
-        #booth .coin .heart { color: #f27ca0; animation: beat 1.2s ease-in-out infinite; display: inline-block; }
-        @keyframes beat { 15% { transform: scale(1.3); } 30% { transform: scale(1); } }
+        #booth .front {
+            background: #4f8a48;
+            border: 3px solid #2f4a2c;
+            box-shadow: inset 0 0 0 var(--trim) #4f8a48, inset 0 0 0 calc(var(--trim) + 3px) #ecd54e;
+        }
+        #booth .side {
+            background: #3d6e38;
+            border: 3px solid #2f4a2c;
+            border-left: 0;
+            clip-path: polygon(0 0, 100% 6%, 100% 100%, 0 100%);
+        }
         /* Upright: the festival controller under the game, stick and keypad, always. On its side:
            tapping, with this screen's buttons and the keypad only for codes and messages */
         #stick { display: none; }
@@ -644,10 +583,11 @@ function show_infobox() {
     <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
 
     <div id="booth" aria-hidden="true">
-        <div class="marquee"><div class="bulbs top"></div><div class="sign"><span class="star">&#9733;</span> MUSHI CLUB <span class="star">&#9733;</span></div><div class="bulbs bottom"></div></div>
-        <div class="bezel"><span><b>&hearts;</b> 1 MUSHI &middot; 1 LOVE <b>&hearts;</b></span></div>
+        <svg class="flower" viewBox="-50 -50 100 100"><defs><clipPath id="petals"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></clipPath><pattern id="brush" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="2.2" fill="#ffffff" opacity="0.13"/><rect y="5" width="9" height="1" fill="#5b4aa0" opacity="0.12"/></pattern></defs><g transform="rotate(-8)"><g fill="#5e4f9c" stroke="#5e4f9c" stroke-width="3"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g fill="#a594dc"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g clip-path="url(#petals)"><rect x="-50" y="-50" width="100" height="100" fill="url(#brush)"/><circle cx="-12" cy="-14" r="34" fill="#c3b6ec" opacity="0.35"/></g></g></svg>
+        <div class="frame"></div>
+        <div class="side"></div>
         <div class="deck"></div>
-        <div class="coin"><span class="slot"></span><span>INSERT LOVE <span class="heart">&hearts;</span></span><span class="slot"></span></div>
+        <div class="front"></div>
     </div>
     <div id="pad">
         <div id="stick" class="part">
@@ -1177,47 +1117,43 @@ frameborder="1"
             const gap = Math.max(6, Math.min(w, h) * 0.02);
             const digits = document.body.classList.contains("digits");
             let gw, gh, gx, gy;
-            if (h >= w) {  // Upright: an arcade booth, the game in its screen, the controller on its deck
+            if (h >= w) {  // Upright: the festival's flower booth, the controller on its deck
                 document.body.classList.add("upright");
-                const side = Math.max(8, w * 0.035);
-                const marquee = Math.max(38, Math.min(h * 0.085, 84));
-                const frame = Math.max(8, w * 0.028);
-                const label = Math.max(14, frame * 1.5);
-                gw = w - 2 * side - 2 * gap - 2 * frame;
-                gh = Math.min(gw * 0.75, h * 0.42);
-                gw = gh / 0.75;
-                gx = (w - gw) / 2;
-                gy = gap + marquee + gap + frame;
-                const deckTop = gy + gh + label + gap * 1.5;
-                const coin = h - deckTop > 330 ? Math.max(30, Math.min(h * 0.06, 48)) : 0;
-                const deckBottom = h - (coin ? coin + 2 * gap : 0);
+                const flower = Math.min(w * 0.94, h * 0.5);
+                const frame = Math.max(6, flower * 0.03);
+                gw = Math.round(Math.min(flower * 0.8, w - 2 * gap - 2 * frame));
+                gh = Math.round(gw * 0.75);
+                gx = Math.round((w - gw) / 2);
+                const cy = gap + flower * 0.5;
+                gy = Math.round(cy - gh / 2 - flower * 0.02);
+                const deckTop = cy + flower * 0.36;
+                const front = Math.max(0, Math.min(h * 0.09, 70, h - deckTop - 300));
+                const deckBottom = h - front;
                 const below = deckBottom - deckTop;
-                const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.2, 76);
-                const stickSize = Math.min(w * 0.38, below * 0.62, 230);
+                const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.4, 76);
+                const stickSize = Math.min(w * 0.36, below * 0.6, 230);
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
                 pad.style.setProperty("--stick", px(stickSize));
                 const middle = deckTop + below / 2;
-                stick.style.left = px(w * 0.27 - stickSize / 2);
+                const boxLeft = w * 0.03;
+                const boxRight = w * 0.91;
+                stick.style.left = px(boxLeft + (boxRight - boxLeft) * 0.26 - stickSize / 2);
                 stick.style.top = px(middle - stickSize / 2);
-                keypad.style.left = px(w * 0.73 - (3 * key + 2 * gap) / 2);
+                keypad.style.left = px(boxLeft + (boxRight - boxLeft) * 0.72 - (3 * key + 2 * gap) / 2);
                 keypad.style.top = px(middle - (4 * key * 0.8 + 3 * gap) / 2);
                 const booth = document.getElementById("booth");
-                booth.style.setProperty("--side", px(side));
-                booth.style.setProperty("--sign", px(Math.min(marquee * 0.42, w * 0.075)));
-                booth.style.setProperty("--label", px(Math.max(9, Math.min(label * 0.6, 13))));
-                booth.style.setProperty("--labelh", px(label));
+                booth.style.setProperty("--frame", px(frame));
+                booth.style.setProperty("--trim", px(Math.max(6, w * 0.025)));
                 const box = (el, x, y, bw, bh) => Object.assign(el.style, {
                     left: px(x), top: px(y), width: px(bw), height: px(bh) });
-                box(booth.querySelector(".marquee"), side + gap, gap, w - 2 * side - 2 * gap, marquee);
-                box(booth.querySelector(".bezel"), gx - frame, gy - frame, gw + 2 * frame, gh + frame + label);
-                const deck = booth.querySelector(".deck");
-                deck.style.top = px(deckTop);
-                deck.style.height = px(below);
-                const door = booth.querySelector(".coin");
-                door.style.display = coin ? "flex" : "none";
-                document.body.classList.toggle("nocoin", !coin);
-                if (coin) box(door, w * 0.22, deckBottom + gap, w * 0.56, coin);
+                box(booth.querySelector(".flower"), w / 2 - flower / 2, cy - flower / 2, flower, flower);
+                box(booth.querySelector(".frame"), gx - frame, gy - frame, gw + 2 * frame, gh + 2 * frame);
+                box(booth.querySelector(".deck"), boxLeft, deckTop, boxRight - boxLeft, below + 3);
+                box(booth.querySelector(".side"), boxRight - 3, deckTop, w - boxRight + 3, h - deckTop);
+                const fronted = booth.querySelector(".front");
+                fronted.style.display = front ? "block" : "none";
+                if (front) box(fronted, boxLeft, deckBottom, boxRight - boxLeft, front + 6);
             } else {
                 document.body.classList.remove("upright");
                 const side = Math.min(w * 0.22, 260);
