@@ -935,16 +935,27 @@ frameborder="1"
             window.mushiClub.pressed.push("-" + key);
         }
 
-        // The stick: wherever the thumb is, away from the middle, is the direction
+        // The stick: wherever the thumb is, away from the middle, is the direction. With some give,
+        // as a thumb wobbles: it presses only well away from the middle and lets go only near it,
+        // and it keeps its direction until the thumb is clearly in another, so that one push never
+        // counts twice
         let direction = null;
         let stickPointer = null;
+        const STICK_PRESS = 0.22;    // Of the stick's width from the middle, to press...
+        const STICK_LET_GO = 0.12;   // ...and to let go again
+        const STICK_TURN = 1.5;      // How much further in another direction, to change to it
         function directionAt(event) {
             const box = stick.getBoundingClientRect();
             const dx = event.clientX - (box.left + box.width / 2);
             const dy = event.clientY - (box.top + box.height / 2);
-            if (Math.hypot(dx, dy) < box.width * 0.12) return null;
-            if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
-            return dy > 0 ? "down" : "up";
+            const away = Math.hypot(dx, dy) / box.width;
+            if (away < (direction ? STICK_LET_GO : STICK_PRESS)) return null;
+            const across = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+            if (!direction || across === direction) return across;
+            // Still on our axis's side, or not clearly past the diagonal: stay
+            const ours = { left: -dx, right: dx, up: -dy, down: dy }[direction];
+            const theirs = { left: -dx, right: dx, up: -dy, down: dy }[across];
+            return theirs > STICK_TURN * Math.max(ours, 0) ? across : direction;
         }
         function point(next) {
             if (next === direction) return;
