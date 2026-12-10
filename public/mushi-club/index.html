@@ -566,7 +566,7 @@ function show_infobox() {
     <div id="keys">ARROWS MOVE &middot; ENTER OK &middot; BACKSPACE BACK &middot; 0-9 CODES AND MESSAGES</div>
 
     <div id="booth" aria-hidden="true">
-        <svg class="flower" viewBox="-50 -50 100 100"><defs><clipPath id="petals"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></clipPath><pattern id="brush" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="2.2" fill="#ffffff" opacity="0.13"/><rect y="5" width="9" height="1" fill="#5b4aa0" opacity="0.12"/></pattern></defs><g transform="rotate(-8)"><g fill="#5e4f9c" stroke="#5e4f9c" stroke-width="3"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g fill="#a594dc"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g clip-path="url(#petals)"><rect x="-50" y="-50" width="100" height="100" fill="url(#brush)"/><circle cx="-12" cy="-14" r="34" fill="#c3b6ec" opacity="0.35"/></g></g></svg>
+        <svg class="flower" viewBox="-50 -50 100 100"><defs><clipPath id="petals"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></clipPath><pattern id="brush" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="2.2" fill="#ffffff" opacity="0.13"/><rect y="5" width="9" height="1" fill="#5b4aa0" opacity="0.12"/></pattern></defs><g><g fill="#5e4f9c" stroke="#5e4f9c" stroke-width="3"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g fill="#a594dc"><circle cx="0" cy="0" r="30"/><circle cx="0.0" cy="-27.0" r="22"/><circle cx="25.7" cy="-8.3" r="22"/><circle cx="15.9" cy="21.8" r="22"/><circle cx="-15.9" cy="21.8" r="22"/><circle cx="-25.7" cy="-8.3" r="22"/></g><g clip-path="url(#petals)"><rect x="-50" y="-50" width="100" height="100" fill="url(#brush)"/><circle cx="-12" cy="-14" r="34" fill="#c3b6ec" opacity="0.35"/></g></g></svg>
         <div class="frame"></div>
     </div>
     <div id="pad">
@@ -1113,7 +1113,7 @@ frameborder="1"
                 gx = Math.round((w - gw) / 2);
                 gy = Math.round(Math.max(gap + frame, top / 2 - gh / 2));
                 const flower = Math.min(gw * 1.4, w * 1.15);
-                const cy = gy + gh / 2 + flower * 0.02;
+                const cy = gy + gh / 2;
                 pad.style.setProperty("--key", px(key));
                 pad.style.setProperty("--gap", px(gap));
                 pad.style.setProperty("--stick", px(stickSize));
