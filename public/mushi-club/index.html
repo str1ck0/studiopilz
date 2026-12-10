@@ -187,7 +187,7 @@ function show_infobox() {
 
 
     <base href="/mushi-club/">
-    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+    <link rel="icon" type="image/png" href="favicon.png">
 
     <style>
         #status {
@@ -259,13 +259,13 @@ function show_infobox() {
         @keyframes bob { 50% { transform: translateY(-5px); } }
         /* The game's snail (lilac, drawn by sprites.creature_surface) crawls along the top of
            the bar, leaving the pink fill behind shum as a trail */
-        #download .track { position: relative; height: 60px; margin: 8px 0 0; }
+        #download .track { position: relative; height: 64px; margin: 8px 0 0; }
         #download .snail {
             position: absolute;
-            bottom: -6px;
+            bottom: -8px;
             left: 0%;
-            width: 64px; /* Twice the drawing, so every pixel stays square */
-            height: 64px;
+            width: 68px; /* Twice the drawing (with its outline closed), so every pixel stays square */
+            height: 68px;
             image-rendering: pixelated;
             transform-origin: 50% 100%;
             animation: crawl 0.8s ease-in-out infinite;
@@ -530,7 +530,7 @@ height="720px"
     <div id="infobox">CLICK OR TAP TO START</div>
     <div id="download">
         <div class="title"><span class="note">&#9834;</span> DOWNLOADING SONGS <span class="note two">&#9835;</span></div>
-        <div class="track"><img class="snail" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB30lEQVRYhc1XrU4EMRDeNovGYDAYDAKBYB9gUZeQw5xF3iMQHoLwCEgs5ggJirUkh0AgMCs4g8FgMUdmk1nK7Mx09i/wJXe3N53t93U6nbZJMhAO94/Wb49f1Qee+/q1Qtip1jnn55M/hh+j09l8kjy9PDiLXxpzkuYpJIDn2Xyyvrm6V/vBdiDG99IY8bK4ZduzfFq1W0aqDSCVyCViBLaDkK4iWAEWcioEo0H7sbzvLOTF3eev//nxZsMny6fVr5YHXIJ6jRyIKblkbxO1EE4jl0Ysta3KDRNpGAXPOWjk1Ia+VnKcJswRryUdEnEh54R1gacGJArJaRsV0Wb0NApecwrFcIL+xV6wu7fVSDAstTE7REEVwOWANvdAsHxe1M8xO6AhgIY6JNSWIyI7OGHFSXYP6xGrmCUHNHIEjtZi95wjt84t5FiGYbRhSZbsgLomx6qhJBSW4PaqqP6/7+SJBaG/RyM3FVzoNXsXuL7bsVSIINvDExC3S4KdPUi0EQHTRGtBSKBt0Q0BuEFcnF3XNinUND8kEbEdMZWIJaIhAbwOvjjiLrBGoXz9GOdeUAYdW31cbAqGigYlPr88/RGAGEMIBRLjkcxxTvRI3UcQEiLoHcJ0oehzjY5dWr4BuzFbOpMNDRoAAAAASUVORK5CYII="></div>
+        <div class="track"><img class="snail" alt="" src="snail.png"></div>
         <div class="bar"><div class="fill"></div></div>
         <div class="percent">0%</div>
         <div class="sorry">sorry, the first visit is a lil slow!<br>after this it's quick &lt;3</div>
@@ -594,7 +594,7 @@ height="720px"
                 const box = document.getElementById("download");
                 if (!box) return;
                 box.querySelector(".fill").style.width = (total * 100).toFixed(1) + "%";
-                box.querySelector(".snail").style.left = `calc(${total.toFixed(3)} * (100% - 64px))`;
+                box.querySelector(".snail").style.left = `calc(${total.toFixed(3)} * (100% - 68px))`;
                 box.querySelector(".percent").textContent = total >= 0.999 ? "ALMOST THERE ..." : Math.floor(total * 100) + "%";
             }
             async function count(name, response) {
