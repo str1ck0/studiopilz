@@ -168,9 +168,12 @@ function show_infobox() {
     const w = infobox.offsetWidth;
     const h = infobox.offsetHeight;
 
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
+    // Centre it on the game, wherever layoutPad() put it (on an upright phone that's the top
+    // half), or on the window before the game has a place
+    const game = document.getElementById("canvas").getBoundingClientRect();
+    const placed = game.width > 10 && game.height > 10;
+    const left = placed ? game.left + (game.width - w) / 2 : (window.innerWidth - w) / 2;
+    const top = placed ? game.top + (game.height - h) / 2 : (window.innerHeight - h) / 2;
 
     infobox.style.left = left + "px";
     infobox.style.top = top + "px";
@@ -237,8 +240,8 @@ function show_infobox() {
         #download {
             display: none;
             position: fixed;
-            left: 50%;
-            top: 50%;
+            left: var(--game-x, 50%);
+            top: var(--game-y, 50%);
             transform: translate(-50%, -50%);
             width: min(420px, 86vw);
             box-sizing: border-box;
@@ -396,8 +399,8 @@ function show_infobox() {
         #knob[data-dir="left"] { transform: translate(-85%, -50%); }
         #knob[data-dir="right"] { transform: translate(-15%, -50%); }
         /* Upright phones: the festival's booth, a lavender flower with the screen in a yellow frame,
-           on a green box with yellow trim that the controller sits on, in the forest. layoutPad()
-           places the flower, frame, deck and front */
+           on a green box that the controller sits on, in the forest. layoutPad()
+           places the flower, frame and deck */
         #booth { display: none; }
         body.touch.upright #booth {
             display: block;
@@ -429,18 +432,13 @@ function show_infobox() {
             border: var(--frame) solid #ecd54e;
             box-shadow: 0 0 0 2px #8a7a2a, 3px 4px 0 rgba(40, 30, 70, 0.3), inset 0 0 0 1px #8a7a2a;
         }
-        /* The box: a deck on top with an orange line, and a front with a yellow panel */
+        /* The box: a deck on top with an orange line, down to the bottom */
         #booth .deck {
             background: #6fa863;
             border: 3px solid #2f4a2c;
             border-bottom: 0;
             border-radius: 6px 6px 0 0;
             box-shadow: inset 0 0 0 var(--trim) #6fa863, inset 0 0 0 calc(var(--trim) + 3px) #e9a64a;
-        }
-        #booth .front {
-            background: #4f8a48;
-            border: 3px solid #2f4a2c;
-            box-shadow: inset 0 0 0 var(--trim) #4f8a48, inset 0 0 0 calc(var(--trim) + 3px) #ecd54e;
         }
         #booth .side {
             background: #3d6e38;
@@ -587,7 +585,6 @@ function show_infobox() {
         <div class="frame"></div>
         <div class="side"></div>
         <div class="deck"></div>
-        <div class="front"></div>
     </div>
     <div id="pad">
         <div id="stick" class="part">
@@ -752,7 +749,10 @@ height="720px"
         (function () {
             const started = (event) => {
                 const box = document.getElementById("infobox");
-                if (box.innerText.indexOf("START") >= 0) box.innerText = "LOADING, PLEASE WAIT ...";
+                if (box.innerText.indexOf("START") >= 0) {
+                    box.innerText = "LOADING, PLEASE WAIT ...";
+                    show_infobox();  // Wider now: centred again
+                }
                 for (const type of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(type, started, true);
             };
             for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, started, true);
@@ -1119,16 +1119,15 @@ frameborder="1"
             let gw, gh, gx, gy;
             if (h >= w) {  // Upright: the festival's flower booth, the controller on its deck
                 document.body.classList.add("upright");
-                const flower = Math.min(w * 0.94, h * 0.5);
+                const flower = Math.min(w * 1.22, h * 0.6);
                 const frame = Math.max(6, flower * 0.03);
-                gw = Math.round(Math.min(flower * 0.8, w - 2 * gap - 2 * frame));
+                gw = Math.round(Math.min(flower * 0.64, w - 2 * gap - 2 * frame));
                 gh = Math.round(gw * 0.75);
                 gx = Math.round((w - gw) / 2);
                 const cy = gap + flower * 0.5;
                 gy = Math.round(cy - gh / 2 - flower * 0.02);
-                const deckTop = cy + flower * 0.36;
-                const front = Math.max(0, Math.min(h * 0.09, 70, h - deckTop - 300));
-                const deckBottom = h - front;
+                const deckTop = cy + flower * 0.4;
+                const deckBottom = h;
                 const below = deckBottom - deckTop;
                 const key = Math.min((w * 0.5 - 4 * gap) / 3, below / 5.4, 76);
                 const stickSize = Math.min(w * 0.36, below * 0.6, 230);
@@ -1151,9 +1150,6 @@ frameborder="1"
                 box(booth.querySelector(".frame"), gx - frame, gy - frame, gw + 2 * frame, gh + 2 * frame);
                 box(booth.querySelector(".deck"), boxLeft, deckTop, boxRight - boxLeft, below + 3);
                 box(booth.querySelector(".side"), boxRight - 3, deckTop, w - boxRight + 3, h - deckTop);
-                const fronted = booth.querySelector(".front");
-                fronted.style.display = front ? "block" : "none";
-                if (front) box(fronted, boxLeft, deckBottom, boxRight - boxLeft, front + 6);
             } else {
                 document.body.classList.remove("upright");
                 const side = Math.min(w * 0.22, 260);
@@ -1174,6 +1170,11 @@ frameborder="1"
             if (!digits && !document.body.classList.contains("upright")) keypad.style.top = px(-9999);
             place(canvas, { position: "absolute", margin: "0", right: "auto", bottom: "auto",
                             width: px(gw), height: px(gh), left: px(gx), top: px(gy) });
+            // The start box and the download box sit on the game, not on the controls
+            document.body.style.setProperty("--game-x", px(gx + gw / 2));
+            document.body.style.setProperty("--game-y", px(gy + gh / 2));
+            const info = document.getElementById("infobox");
+            if (info && info.style.display === "block" && typeof show_infobox === "function") show_infobox();
         }
         function useTouch() {
             if (document.body.classList.contains("touch")) return;
