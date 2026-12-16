@@ -45,7 +45,9 @@ export default async function RootLayout({
       <body className={`${inter.variable} ${shareTechMono.variable} font-sans antialiased text-black dark:text-white`}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
           <SiteChrome settings={siteSettings ?? null} />
-          {children}
+          {/* always there, so a new page can only land inside it: leaving home swaps the page and
+              brings in the footer at once, and side by side the page could end up under it */}
+          <div>{children}</div>
           <Footer settings={siteSettings ?? null} />
           <DiveCurtain />
         </ThemeProvider>
